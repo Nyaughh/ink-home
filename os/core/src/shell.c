@@ -935,18 +935,29 @@ int ink_shell_timeout(void) {
     return wait > 0x3fffffff ? 0x3fffffff : (int)wait;
 }
 
-bool ink_shell_init(ink_platform *p) {
+void ink_shell_close(void) {
+    if (!sh.p) return;
+    ink_shell_save();
+    if (sh.open) ink_text_close(&sh.text);
+    free(sh.toc);
+    ink_library_free(&sh.lib);
+    free(sh.cur.px);
+    free(sh.prev.px);
     memset(&sh, 0, sizeof sh);
+}
+
+bool ink_shell_init(ink_platform *p) {
+    ink_shell_close();
     sh.p = p;
     sh.d = p->display;
     ink_data_init(p->data_dir);
     ink_settings_load(&sh.set);
     ink_stats_load(&sh.stats);
     pick_pack();
-    if (!sh.pack) return false;
+    if (!sh.pack) { sh.p = NULL; return false; }
     size_t bytes = ink_canvas_bytes(sh.d->w, sh.d->h, sh.d->fmt);
     uint8_t *a = malloc(bytes), *b = malloc(bytes);
-    if (!a || !b) { free(a); free(b); return false; }
+    if (!a || !b) { free(a); free(b); sh.p = NULL; return false; }
     ink_canvas_init(&sh.cur, a, sh.d->w, sh.d->h, sh.d->fmt);
     ink_canvas_init(&sh.prev, b, sh.d->w, sh.d->h, sh.d->fmt);
     sh.ui.scale = (int16_t)sh.pack->scale_pct;
@@ -970,4 +981,5 @@ void ink_shell_run(ink_platform *p) {
         if (!p->wait_event(p, &ev, ink_shell_timeout())) ev.type = INK_EV_NONE;
         if (!ink_shell_handle(&ev)) break;
     }
+    ink_shell_close();
 }

@@ -211,7 +211,7 @@ int main(int argc, char **argv) {
     if (script) {
         if (!ink_shell_init(&sim.platform)) { fprintf(stderr, "shell failed to start\n"); return 1; }
         bool ok = run_script(script);
-        ink_shell_save();
+        ink_shell_close();
         return ok ? 0 : 1;
     }
 #ifdef INK_SIM_SDL

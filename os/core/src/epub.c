@@ -239,7 +239,8 @@ typedef struct {
 } html;
 
 static void put_raw(html *h, const char *s, size_t n) {
-    if (fwrite(s, 1, n, h->out) != n) h->ok = false;
+    /* No real book holds 64 MB of text; a decompression bomb might. */
+    if (h->written > (64L << 20) || fwrite(s, 1, n, h->out) != n) h->ok = false;
     h->written += (long)n;
 }
 

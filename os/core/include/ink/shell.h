@@ -20,6 +20,8 @@ void ink_shell_render(void);
 /* How long the shell can wait for input before it has something to do;
  * negative means indefinitely. */
 int ink_shell_timeout(void);
+/* Saves state and frees everything the shell holds. */
+void ink_shell_close(void);
 /* Saves all state. Called before sleep and on quit. */
 void ink_shell_save(void);
 const ink_canvas *ink_shell_frame(void);

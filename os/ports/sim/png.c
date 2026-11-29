@@ -23,9 +23,10 @@ static bool chunk(FILE *f, const char *type, const uint8_t *data, size_t n) {
     be32(head, (uint32_t)n);
     for (int i = 0; i < 4; i++) head[4 + i] = (uint8_t)type[i];
     uint32_t c = crc(0xFFFFFFFFu, head + 4, 4);
-    c = crc(c, data, n) ^ 0xFFFFFFFFu;
+    if (n) c = crc(c, data, n);
+    c ^= 0xFFFFFFFFu;
     be32(tail, c);
-    return fwrite(head, 1, 8, f) == 8 && fwrite(data, 1, n, f) == n && fwrite(tail, 1, 4, f) == 4;
+    return fwrite(head, 1, 8, f) == 8 && (!n || fwrite(data, 1, n, f) == n) && fwrite(tail, 1, 4, f) == 4;
 }
 
 bool ink_png_write(const char *path, const ink_canvas *c) {

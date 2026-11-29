@@ -279,6 +279,44 @@ static void test_books(void) {
     ink_text_close(&t);
 }
 
+/* Damaged and hostile archives must fail cleanly, never crash or hang. */
+static void test_damaged_epub(void) {
+    char epub[400], bad[400], txt[400], toc[400];
+    snprintf(epub, sizeof epub, "%s/moby-dick.epub", fixtures);
+    snprintf(bad, sizeof bad, "%s/bad.epub", tmp);
+    snprintf(txt, sizeof txt, "%s/bad.txt", tmp);
+    snprintf(toc, sizeof toc, "%s/bad.toc", tmp);
+    long len = 0;
+    char *good = slurp(epub, &len);
+    CHECK(good != NULL);
+    if (!good) return;
+    uint32_t seed = 12345;
+    int converted = 0;
+    for (int round = 0; round < 400; round++) {
+        char *copy = malloc((size_t)len);
+        memcpy(copy, good, (size_t)len);
+        long keep = len;
+        if (round % 4 == 0) {
+            seed = seed * 1664525u + 1013904223u;
+            keep = (long)(seed % (uint32_t)len); /* truncated */
+        }
+        for (int k = 0; k < 1 + round % 5; k++) {
+            seed = seed * 1664525u + 1013904223u;
+            long at = (long)(seed % (uint32_t)len);
+            seed = seed * 1664525u + 1013904223u;
+            copy[at] = (char)(seed >> 24);
+        }
+        FILE *f = fopen(bad, "wb");
+        fwrite(copy, 1, (size_t)keep, f);
+        fclose(f);
+        free(copy);
+        ink_book_meta meta;
+        converted += ink_epub_convert(bad, txt, toc, &meta);
+    }
+    CHECK(converted < 400); /* and whatever converted did so without a fault */
+    free(good);
+}
+
 /* ---- touch ---- */
 
 static void test_touch(void) {
@@ -602,9 +640,11 @@ int main(int argc, char **argv) {
     test_dates();
     test_data();
     test_books();
+    test_damaged_epub();
     test_touch();
     test_epd();
     test_shell();
+    ink_shell_close();
     printf("%d checks, %d failed\n", checks, failures);
     char cmd[400];
     snprintf(cmd, sizeof cmd, "rm -rf '%s'", tmp);
