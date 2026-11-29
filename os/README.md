@@ -4,6 +4,10 @@ Ink Home's shell as a system of its own: Home, Library, a built-in EPUB and
 TXT reader, reading statistics and Settings, drawn straight to an e-ink panel
 with no Android underneath.
 
+![Home, the reader, Library, reading statistics and Settings on a 480 x 800 panel](docs/shots/simulator-480x800.png)
+
+*The simulator at 480 x 800, the shape of a 3.97-inch panel held upright.*
+
 One portable C core runs on two kinds of hardware:
 
 | Hardware | Kernel | What you install |
