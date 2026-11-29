@@ -1,0 +1,26 @@
+# Ink OS in QEMU: the quickest way to boot the real image.
+#   qemu-system-x86_64 -M pc -m 256 -kernel output/images/bzImage \
+#     -drive file=output/images/rootfs.ext2,if=virtio,format=raw \
+#     -append "rootwait root=/dev/vda console=ttyS0 quiet" -serial stdio \
+#     -device VGA,edid=on,xres=758,yres=1024
+BR2_x86_64=y
+BR2_TOOLCHAIN_EXTERNAL=y
+BR2_TOOLCHAIN_EXTERNAL_BOOTLIN=y
+BR2_TOOLCHAIN_EXTERNAL_BOOTLIN_X86_64_GLIBC_STABLE=y
+BR2_TARGET_GENERIC_HOSTNAME="inkos"
+BR2_TARGET_GENERIC_ISSUE="Ink OS"
+BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_INKOS_PATH)/board/common/rootfs-overlay"
+BR2_ROOTFS_POST_BUILD_SCRIPT="$(BR2_EXTERNAL_INKOS_PATH)/board/qemu/post-build.sh"
+BR2_LINUX_KERNEL=y
+BR2_LINUX_KERNEL_CUSTOM_VERSION=y
+BR2_LINUX_KERNEL_CUSTOM_VERSION_VALUE="6.12.27"
+BR2_LINUX_KERNEL_USE_CUSTOM_CONFIG=y
+BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE="board/qemu/x86_64/linux.config"
+BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_INKOS_PATH)/board/qemu/linux.fragment"
+BR2_LINUX_KERNEL_NEEDS_HOST_LIBELF=y
+BR2_TARGET_ROOTFS_EXT2=y
+BR2_TARGET_ROOTFS_EXT2_4=y
+BR2_TARGET_ROOTFS_EXT2_SIZE="48M"
+# BR2_TARGET_ROOTFS_TAR is not set
+BR2_PACKAGE_INKOS=y
+BR2_PACKAGE_INKOS_FONT_PACKS="100_1;150_2;200_2"

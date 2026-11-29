@@ -1,0 +1,6 @@
+# SPI and the userspace SPI device built in, so the panel is there at boot.
+CONFIG_SPI=y
+CONFIG_SPI_BCM2835=y
+CONFIG_SPI_SPIDEV=y
+CONFIG_INPUT_EVDEV=y
+CONFIG_KEYBOARD_GPIO=y

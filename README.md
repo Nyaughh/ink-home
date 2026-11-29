@@ -57,6 +57,15 @@ A calm, reading-first home screen for e-ink Android tablets.
 Ink Home is plain Java on the Android framework, with no libraries. It has no
 accounts, tracking or ads, and only goes online to check for its own updates.
 
+## Ink OS
+
+`os/` holds Ink OS: the same reading-first shell as a system of its own, with
+no Android underneath. A portable C core (Home, Library, an EPUB and TXT
+reader, reading statistics, Settings) runs on Linux boards as a Buildroot image
+and on ESP32-S3 e-paper boards as firmware. It is at an early stage; see
+[os/README.md](os/README.md) for what has been tested and how to try it in the
+simulator or QEMU.
+
 ## Screen refresh and Refresh edge
 
 On compatible Boox devices, **Clean screen** requests a flashing full refresh (GC 98). The dock menu, control panel, Home key while already on Home, and **Settings › Display & refresh › Strong clean now** use the same action. Automatic cleans at the configured page interval also request GC 98. When the native request is unavailable on e-ink, a manual clean flashes Ink Home’s window black and white.

@@ -1,0 +1,17 @@
+name: Ink OS
+on:
+  push:
+    paths: ["os/**", "design/tokens.json", "tools/tokens.py", ".github/workflows/inkos.yml"]
+  pull_request:
+    paths: ["os/**", "design/tokens.json", "tools/tokens.py", ".github/workflows/inkos.yml"]
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tokens are current
+        run: python3 tools/tokens.py --check
+      - name: Build
+        run: cmake -S os -B build && cmake --build build -j
+      - name: Test
+        run: ctest --test-dir build --output-on-failure

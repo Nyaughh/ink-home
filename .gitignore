@@ -11,3 +11,10 @@ keystore.properties
 
 .vercel
 .env*
+
+# Ink OS
+os/ports/esp32/build/
+os/ports/esp32/sdkconfig
+os/ports/esp32/sdkconfig.old
+os/ports/esp32/managed_components/
+sim-state/

@@ -1,0 +1,99 @@
+menu "Ink OS board"
+
+    config INK_BOARD_NAME
+        string "Board name shown in Settings"
+        default "ESP32-S3 e-paper board"
+
+    config INK_EPD_PANEL
+        string "Panel (a name from os/drivers/epd/ink_epd.c)"
+        default "ssd1683-4in2"
+
+    config INK_FONT_PACKS
+        string "Font packs to link, as <scale>_1, separated by semicolons"
+        default "100_1"
+        help
+            Interface scale in percent of 160 dpi. One pack is usually right
+            for a fixed panel: 75_1 for about 120 dpi, 100_1 for about 160 dpi,
+            150_1 for about 230 dpi.
+
+    config INK_ROTATION
+        int "Interface rotation in degrees (0, 90, 180, 270)"
+        default 0
+
+    config INK_PIN_EPD_MOSI
+        int "Panel MOSI GPIO"
+        default 11
+    config INK_PIN_EPD_SCK
+        int "Panel SCK GPIO"
+        default 12
+    config INK_PIN_EPD_CS
+        int "Panel CS GPIO"
+        default 10
+    config INK_PIN_EPD_DC
+        int "Panel DC GPIO"
+        default 9
+    config INK_PIN_EPD_RST
+        int "Panel RST GPIO"
+        default 8
+    config INK_PIN_EPD_BUSY
+        int "Panel BUSY GPIO"
+        default 7
+    config INK_PIN_EPD_POWER
+        int "Panel power switch GPIO (-1: none)"
+        default -1
+    config INK_EPD_POWER_ACTIVE_LOW
+        bool "Panel power switch is active low"
+        default n
+    config INK_EPD_SPI_HZ
+        int "Panel SPI clock in Hz"
+        default 10000000
+
+    config INK_PIN_POWER_HOLD
+        int "GPIO held high to keep the board powered from battery (-1: none)"
+        default -1
+
+    config INK_PIN_BTN_NEXT
+        int "Next button GPIO, active low (hold: select when it is the only button)"
+        default 0
+    config INK_PIN_BTN_PREV
+        int "Previous button GPIO, active low (-1: none)"
+        default -1
+    config INK_PIN_BTN_SELECT
+        int "Select button GPIO, active low; hold for back (-1: none)"
+        default -1
+
+    config INK_PIN_SD_CLK
+        int "SD card CLK GPIO (-1: no card slot)"
+        default -1
+    config INK_PIN_SD_CMD
+        int "SD card CMD GPIO"
+        default -1
+    config INK_PIN_SD_D0
+        int "SD card D0 GPIO"
+        default -1
+
+    config INK_PIN_BATTERY_ADC
+        int "Battery sense GPIO on ADC1 (-1: none)"
+        default -1
+    config INK_BATTERY_DIVIDER_X100
+        int "Battery divider ratio x 100 (200 = half the voltage reaches the pin)"
+        default 200
+
+    config INK_RTC_PCF85063
+        bool "PCF85063 real-time clock on I2C"
+        default n
+    config INK_PIN_I2C_SDA
+        int "I2C SDA GPIO"
+        default 47
+    config INK_PIN_I2C_SCL
+        int "I2C SCL GPIO"
+        default 48
+
+    config INK_LIGHT_SLEEP
+        bool "Light-sleep while waiting for a button"
+        default y
+        help
+            Cuts idle current to well under a milliamp. The USB serial
+            console disconnects while asleep; turn this off when debugging.
+
+endmenu

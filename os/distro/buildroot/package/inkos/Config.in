@@ -1,0 +1,19 @@
+config BR2_PACKAGE_INKOS
+	bool "inkos"
+	help
+	  The Ink shell: Home, Library, Reader, reading statistics and
+	  Settings, drawing straight to a framebuffer or an SPI e-paper
+	  panel. On an Ink OS image it is the whole user interface.
+
+if BR2_PACKAGE_INKOS
+
+config BR2_PACKAGE_INKOS_FONT_PACKS
+	string "font packs"
+	default "75_1;100_1;150_1;150_2;200_2"
+	help
+	  Semicolon-separated font packs to link in, as <scale>_<bits>.
+	  The shell picks one at run time from the panel's dpi. An image
+	  for a single device needs only that device's pack: 1-bit packs
+	  for two-tone SPI panels, 2-bit packs for 16-grey panels.
+
+endif
