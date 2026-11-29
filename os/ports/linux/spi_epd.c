@@ -18,20 +18,22 @@ static struct {
     int spi, dc, rst, busy, power;
 } s = { .spi = -1, .dc = -1, .rst = -1, .busy = -1, .power = -1 };
 
+/* The first version of the GPIO character device interface: it is in every
+ * kernel since 4.8, including the old vendor kernels e-readers ship. */
 static int line_request(int chip, int offset, bool output, const char *name) {
-    struct gpio_v2_line_request req;
+    struct gpiohandle_request req;
     memset(&req, 0, sizeof req);
-    req.offsets[0] = (uint32_t)offset;
-    req.num_lines = 1;
-    req.config.flags = output ? GPIO_V2_LINE_FLAG_OUTPUT : GPIO_V2_LINE_FLAG_INPUT;
-    snprintf(req.consumer, sizeof req.consumer, "inkos-%s", name);
-    if (ioctl(chip, GPIO_V2_GET_LINE_IOCTL, &req) != 0) { perror(name); return -1; }
+    req.lineoffsets[0] = (uint32_t)offset;
+    req.lines = 1;
+    req.flags = output ? GPIOHANDLE_REQUEST_OUTPUT : GPIOHANDLE_REQUEST_INPUT;
+    snprintf(req.consumer_label, sizeof req.consumer_label, "inkos-%s", name);
+    if (ioctl(chip, GPIO_GET_LINEHANDLE_IOCTL, &req) != 0) { perror(name); return -1; }
     return req.fd;
 }
 
 static void line_set(int fd, bool high) {
-    struct gpio_v2_line_values v = { .bits = high ? 1 : 0, .mask = 1 };
-    if (fd >= 0) ioctl(fd, GPIO_V2_LINE_SET_VALUES_IOCTL, &v);
+    struct gpiohandle_data v = { .values = { high } };
+    if (fd >= 0) ioctl(fd, GPIOHANDLE_SET_LINE_VALUES_IOCTL, &v);
 }
 
 static void spi_write(const uint8_t *d, size_t n) {
@@ -47,8 +49,8 @@ static void bus_command(ink_epd_bus *b, uint8_t c) { line_set(s.dc, false); spi_
 static void bus_data(ink_epd_bus *b, const uint8_t *d, size_t n) { line_set(s.dc, true); spi_write(d, n); }
 static void bus_reset(ink_epd_bus *b, bool asserted) { line_set(s.rst, !asserted); }
 static bool bus_busy(ink_epd_bus *b) {
-    struct gpio_v2_line_values v = { .mask = 1 };
-    return ioctl(s.busy, GPIO_V2_LINE_GET_VALUES_IOCTL, &v) == 0 && (v.bits & 1);
+    struct gpiohandle_data v = { .values = { 0 } };
+    return ioctl(s.busy, GPIOHANDLE_GET_LINE_VALUES_IOCTL, &v) == 0 && v.values[0];
 }
 static void bus_delay(ink_epd_bus *b, int ms) {
     struct timespec t = { ms / 1000, (long)(ms % 1000) * 1000000L };

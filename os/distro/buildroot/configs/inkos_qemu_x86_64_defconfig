@@ -2,7 +2,7 @@
 #   qemu-system-x86_64 -M pc -m 256 -kernel output/images/bzImage \
 #     -drive file=output/images/rootfs.ext2,if=virtio,format=raw \
 #     -append "rootwait root=/dev/vda console=ttyS0 quiet" -serial stdio \
-#     -device VGA,edid=on,xres=758,yres=1024
+#     -device VGA,edid=on,xres=768,yres=1024
 BR2_x86_64=y
 BR2_TOOLCHAIN_EXTERNAL=y
 BR2_TOOLCHAIN_EXTERNAL_BOOTLIN=y

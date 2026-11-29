@@ -61,8 +61,12 @@ make
 qemu-system-x86_64 -M pc -m 256 -kernel output/images/bzImage \
     -drive file=output/images/rootfs.ext2,if=virtio,format=raw \
     -append "rootwait root=/dev/vda console=ttyS0 quiet" -serial stdio \
-    -device VGA,edid=on,xres=758,yres=1024
+    -device VGA,edid=on,xres=768,yres=1024
 ```
+
+![Home, a page of a book, and Home again with progress, captured from the booted image](docs/shots/qemu-768x1024.png)
+
+*Captured from the image running in QEMU, driven by its keyboard.*
 
 The shell starts from `/etc/inittab` and is restarted by init if it exits.
 Books live in `/books`, state in `/var/lib/inkos`, device settings in

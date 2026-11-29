@@ -451,7 +451,7 @@ static int draw_continue(ink_ui *ui, int x, int y, int w, int max_h) {
     if (by < ty + U(4)) by = ty + U(4);
     ink_ui_progress(ui, tx, by, tw, U(5), b->percent);
     ink_ui_text(ui, INK_FACE_META, tx, by + U(9), tw, pct);
-    ink_ui_target(ui, card, A_CONTINUE);
+    ink_ui_target(ui, ink_rect_inset(card, -U(8), 0), A_CONTINUE);
     return card.y + card.h + U(4);
 }
 
@@ -567,7 +567,7 @@ static void draw_library(ink_ui *ui) {
         ink_ui_row(ui, ink_r(r.x, r.y, r.w, r.h - U(6)), b->title, meta, pct[0] ? pct : NULL, 0, false);
         if (b->started) ink_ui_progress(ui, g, y + row_h - U(9), r.w, U(3), b->finished ? 100 : b->percent);
         else ink_ui_hairline(ui, g, y + row_h - ink_hair(ui), r.w);
-        ink_ui_target(ui, r, (uint16_t)(A_ITEM + i));
+        ink_ui_target(ui, ink_rect_inset(r, -U(8), 0), (uint16_t)(A_ITEM + i));
     }
     ink_ui_pager(ui, ui->h - pager_h, sh.lib_page, pages, A_PREV, A_NEXT);
 }
@@ -588,7 +588,7 @@ static void draw_contents(ink_ui *ui) {
         ink_rect r = ink_r(g, y, ui->w - 2 * g, row_h);
         if (i == here) ink_fill(ui->c, ink_r(g, y + U(12), U(INK_SHAPE_ACCENT_MIN_THICKNESS), row_h - U(24)), INK_BLACK);
         ink_ui_row(ui, ink_r(r.x + U(12), r.y, r.w - U(12), r.h), sh.toc[i].title, NULL, pct, 0, true);
-        ink_ui_target(ui, r, (uint16_t)(A_ITEM + i));
+        ink_ui_target(ui, ink_rect_inset(r, -U(8), 0), (uint16_t)(A_ITEM + i));
     }
     ink_ui_pager(ui, ui->h - pager_h, sh.toc_page, pages, A_PREV, A_NEXT);
 }

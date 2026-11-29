@@ -190,7 +190,8 @@ void ink_ui_row(ink_ui *ui, ink_rect r, const char *title, const char *meta, con
     if (meta) ink_text_fit(ui->c, ui->pack, INK_FACE_META, r.x, y + title_h, text_w, meta, INK_BLACK);
     if (value) ink_ui_text_right(ui, INK_FACE_BODY, r.x + r.w, r.y + (r.h - ink_face_line(ui->pack, INK_FACE_BODY)) / 2, value);
     if (divider) ink_ui_hairline(ui, r.x, r.y + r.h - ink_hair(ui), r.w);
-    if (id) ink_ui_target(ui, r, id);
+    /* The target reaches into the gutter so the focus frame clears the text. */
+    if (id) ink_ui_target(ui, ink_rect_inset(r, -U(8), 0), id);
 }
 
 void ink_ui_progress(ink_ui *ui, int x, int y, int w, int thickness, int percent) {
