@@ -26,6 +26,10 @@ final class FirstRunAccess {
 
     void resume() {
         if (host.isFinishing() || host.isDestroyed()) return;
+        if (prefs.getBoolean(HomeLayout.CHOICE_PENDING, false)) {
+            chooseHome();
+            return;
+        }
         int step = prefs.getInt(CURSOR, FILES);
         if (step >= DONE) return;
         if (host.store.setupDismissed() || (!prefs.contains(CURSOR) && host.hasFileAccess()
@@ -87,6 +91,22 @@ final class FirstRunAccess {
             }
         }, () -> {
             save(step + 1);
+            resume();
+        });
+    }
+
+    /** A fresh install starts on Bento; offer the reading layout once, before the access steps. */
+    private void chooseHome() {
+        prefs.edit().remove(HomeLayout.CHOICE_PENDING).apply();
+        LayoutPresets.Preset bento = LayoutPresets.defaultPreset(host);
+        String bentoName = bento == null ? "Bento" : bento.name;
+        sheets.choose(host.getString(R.string.first_run_home_title), new String[] {
+                host.getString(R.string.first_run_home_bento, bentoName),
+                host.getString(R.string.first_run_home_reading) }, 0, i -> {
+            if (i == 1) {
+                HomeLayout.useReading(host);
+                host.render();
+            }
             resume();
         });
     }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.1 (2026-12-02)
+
+- A new install asks which Home to start with: Bento, or the one-page Reading layout.
+
 ## 2.6.0 (2026-12-02)
 
 - New installs start with Bento, a two-page Home: your book, two apps, clock, this week, up next, calendar, reading time and a photo on page 1; habits, a reading streak, an app and photos on page 2. Your current Home isn't changed.

@@ -22,6 +22,19 @@ import java.util.UUID;
 
 /** The editable Home canvas. Instance keys distinguish copies of the same component. */
 final class HomeLayout {
+    static final String CHOICE_PENDING = "homeChoicePending";
+
+    /** Replaces Home with the reading layout and its plain look (no gaps or borders). */
+    static void useReading(MainActivity host) {
+        java.util.Map<String, String> look = new java.util.HashMap<>();
+        look.put("gap", "none");
+        look.put("borders", "false");
+        look.put("pageBar", "dots");
+        look.put("pageBarTop", "false");
+        LayoutPresets.applyLook(host.store, look);
+        preset(host).save(host);
+    }
+
     static final int COLS = 4, ROWS = 16;
     static final int MIN_COLS = 3, MAX_COLS = 6, MIN_ROWS = 4, MAX_ROWS = 16;
     static final int MAX_PAGES = 9;
@@ -479,6 +492,8 @@ final class HomeLayout {
             if (fresh != null) {
                 LayoutPresets.applyLook(host.store, fresh.look);
                 fresh.layout.save(host);
+                // FirstRunAccess asks once whether to keep it or start from the reading layout.
+                prefs.edit().putBoolean(CHOICE_PENDING, true).apply();
                 return fresh.layout;
             }
         }

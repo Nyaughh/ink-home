@@ -14,6 +14,9 @@
     <string name="editor_rows">Height</string>
     <string name="editor_preset_reading">Reading: book, up next and apps</string>
     <string name="editor_preset_default">%1$s (default)</string>
+    <string name="first_run_home_title">Choose your Home</string>
+    <string name="first_run_home_bento">%1$s: your book, apps, clock, week, calendar and photos, with habits on a second page</string>
+    <string name="first_run_home_reading">Reading: your book, up next and apps, on one page</string>
     <string name="editor_presets">Presets</string>
     <string name="editor_presets_title">Choose a layout</string>
     <string name="editor_import">Import from file…</string>
