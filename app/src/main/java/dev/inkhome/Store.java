@@ -211,6 +211,18 @@ final class Store {
     boolean statusBar() { return p.getBoolean("statusBar", true); }
     void setStatusBar(boolean v) { p.edit().putBoolean("statusBar", v).apply(); }
 
+    /** Space between Home widgets: 0 none, 1 small, 2 large. */
+    int homeGap() { return p.getInt("homeGap", 0); }
+    void setHomeGap(int v) { p.edit().putInt("homeGap", v).apply(); }
+
+    /** The bottom bar's buttons live behind a ☰ in the top bar instead. */
+    boolean dockInTopBar() { return statusBar() && p.getBoolean("dockInTopBar", false); }
+    void setDockInTopBar(boolean v) { p.edit().putBoolean("dockInTopBar", v).apply(); }
+
+    /** What the top bar shows: time, notifications, wifi, battery, reading (today's reading time). */
+    boolean topBarShows(String item) { return p.getBoolean("topBar." + item, !"reading".equals(item)); }
+    void setTopBarShows(String item, boolean v) { p.edit().putBoolean("topBar." + item, v).apply(); }
+
     boolean appIcons() { return p.getBoolean("appIcons", true); }
     void setAppIcons(boolean v) { p.edit().putBoolean("appIcons", v).apply(); }
 

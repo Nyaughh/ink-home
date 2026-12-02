@@ -227,7 +227,7 @@ final class HomeInspector extends LinearLayout {
     /** The nearest size in that direction that the widget supports and the grid has room for, or 0. */
     private int nextSize(boolean width, int step) {
         int capacity = layout.cols * layout.rows;
-        for (HomeLayout.Item other : layout.items) if (other != item) capacity -= other.w * other.h;
+        for (HomeLayout.Item other : layout.on(item.page)) if (other != item) capacity -= other.w * other.h;
         int limit = width ? layout.cols : layout.rows;
         for (int n = (width ? item.w : item.h) + step; n >= 1 && n <= limit; n += step) {
             int w = width || component.squareFace() ? n : item.w;

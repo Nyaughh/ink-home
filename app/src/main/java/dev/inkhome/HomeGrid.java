@@ -29,12 +29,27 @@ final class HomeGrid extends ViewGroup {
     private Consumer<Boolean> gestureActive;
     private final Rect ghost = new Rect();
     private final int[] intrinsicHeights;
+    /** Space between neighbouring widgets. Outer edges stay flush with the Home margins. */
+    private final int gap;
+
+    private int insetLeft(HomeLayout.Item item) { return item.x > 0 ? gap / 2 : 0; }
+    private int insetRight(HomeLayout.Item item) { return item.x + item.w < layout.cols ? gap - gap / 2 : 0; }
+    private int insetTop(HomeLayout.Item item) { return item.y > 0 ? gap / 2 : 0; }
+    private int insetBottom(HomeLayout.Item item) { return item.y + item.h < layout.rows ? gap - gap / 2 : 0; }
 
     HomeGrid(MainActivity host, HomeLayout layout, Consumer<HomeLayout.Item> select,
+             Runnable longPress, String selectedKey) {
+        this(host, layout, 0, select, longPress, selectedKey);
+    }
+
+    /** Shows one Home page of the layout. */
+    HomeGrid(MainActivity host, HomeLayout layout, int page, Consumer<HomeLayout.Item> select,
              Runnable longPress, String selectedKey) {
         super(host);
         this.layout = layout;
         ink = host.ink;
+        int level = host.store.homeGap();
+        gap = level <= 0 ? 0 : ink.dp(level == 1 ? 8 : 14);
         rowEdges = new int[layout.rows + 1];
         intrinsicHeights = new int[layout.rows];
         if (select != null) setMotionEventSplittingEnabled(false);
@@ -43,7 +58,7 @@ final class HomeGrid extends ViewGroup {
         stroke = Math.max(1, host.ink.dp(2));
         if (editing) setOnClickListener(v -> select.accept(null));
         if (longPress != null) setOnLongClickListener(v -> { longPress.run(); return true; });
-        for (HomeLayout.Item item : layout.items) {
+        for (HomeLayout.Item item : layout.on(page)) {
             HomeComponent component = HomeComponents.get(item.type);
             if (component == null) continue;
             FrameLayout tile = editing ? new FrameLayout(host) : new HomeWidgetTarget(host, item, component);
@@ -175,8 +190,9 @@ final class HomeGrid extends ViewGroup {
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
             HomeLayout.Item item = (HomeLayout.Item) child.getTag();
-            int w = (item.x + item.w) * width / layout.cols - item.x * width / layout.cols;
-            int h = rowSpan(item.y, item.h);
+            int w = Math.max(1, (item.x + item.w) * width / layout.cols - item.x * width / layout.cols
+                    - insetLeft(item) - insetRight(item));
+            int h = Math.max(1, rowSpan(item.y, item.h) - insetTop(item) - insetBottom(item));
             if (child == selected) {
                 int target = ((MainActivity) getContext()).ink.dp(44);
                 // Leave the middle available for moving even on single-track widgets.
@@ -195,7 +211,7 @@ final class HomeGrid extends ViewGroup {
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
             HomeLayout.Item item = (HomeLayout.Item) child.getTag();
-            int x = item.x * (r - l) / layout.cols, y = rowEdges[item.y];
+            int x = item.x * (r - l) / layout.cols + insetLeft(item), y = rowEdges[item.y] + insetTop(item);
             child.layout(x, y, x + child.getMeasuredWidth(), y + child.getMeasuredHeight());
         }
         rebuildEdges();

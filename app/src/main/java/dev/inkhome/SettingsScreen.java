@@ -13,7 +13,7 @@ import java.util.Arrays;
 final class SettingsScreen implements Screen {
     // Saved navigation state uses these route keys across locale changes.
     static final String GRID = "Home grid", HOME = "Home", APPEARANCE = "Appearance", PICTURES = "Wallpaper & sleep screen", DISPLAY = "Display & refresh", READING = "Reading",
-            LIBRARY = "Library", SHELL = "System shell", CONTROLS = "Controls", DEVICE = "Device",
+            LIBRARY = "Library", SHELL = "System shell", CONTROLS = "Controls", DEVICE = "Device", BARS = "Top & bottom bars",
             ABOUT = "Updates & about", SETUP = "Set up Ink Home", LICENCES = "Font licences", DOT = "Ink dot", BOOX = "Boox apps";
 
     private static String categoryTitle(MainActivity host, String category) {
@@ -22,6 +22,7 @@ final class SettingsScreen implements Screen {
             case HOME: return host.getString(R.string.launcher_home);
             case APPEARANCE: return host.getString(R.string.settings_ui_appearance);
             case PICTURES: return host.getString(R.string.settings_ui_pictures);
+            case BARS: return host.getString(R.string.settings_ui_bars);
             case DISPLAY: return host.getString(R.string.settings_ui_display_refresh);
             case READING: return host.getString(R.string.settings_ui_reading);
             case LIBRARY: return host.getString(R.string.settings_ui_library);
@@ -86,6 +87,8 @@ final class SettingsScreen implements Screen {
             category(host, g, APPEARANCE,
                     host.getString(R.string.settings_ui_appearance_summary, Math.round(host.store.textScale() * 100),
                     Math.round(host.store.uiScale() * 100)));
+            category(host, g, BARS, host.getString(!host.store.statusBar() ? R.string.settings_ui_bars_system
+                    : host.store.dockInTopBar() ? R.string.settings_ui_bars_summary_menu : R.string.settings_ui_bars_summary_dock));
             category(host, g, PICTURES, host.getString(R.string.settings_ui_pictures_summary, sleepValue(host), wallpaperValue(host)));
             category(host, g, HOME, host.getString(R.string.home_settings_summary));
             category(host, g, GRID, host.getString(R.string.home_grid_summary));
@@ -108,6 +111,7 @@ final class SettingsScreen implements Screen {
                 g.add(host.getString(R.string.settings_ui_sleep_screen), sleepValue(host), () -> open(host, "sleep"));
                 g.add(host.getString(R.string.settings_ui_wallpaper), wallpaperValue(host), () -> open(host, "wallpaper"));
                 break;
+            case BARS: bars(host, g); break;
             case DISPLAY: display(host, g); break;
             case READING: reading(host, g); break;
             case LIBRARY: library(host, g); break;
@@ -170,6 +174,11 @@ final class SettingsScreen implements Screen {
         gridDimension(host, rows, layout, true);
         gridDimension(host, rows, layout, false);
         rows.toggle(host.getString(R.string.home_default_borders), host.store.widgetBorders(), host.store::setWidgetBorders);
+        rows.segments(host.getString(R.string.home_grid_gap), host.getResources().getStringArray(R.array.home_grid_gaps),
+                host.store.homeGap(), i -> {
+                    host.store.setHomeGap(i);
+                    host.render();
+                });
     }
 
     private void gridDimension(MainActivity host, MainActivity.Rows rows, HomeLayout layout, boolean columns) {
@@ -293,6 +302,34 @@ final class SettingsScreen implements Screen {
                 : host.getString(R.string.settings_ui_searching), () -> { host.lastLoad = 0; host.lastFullScan = 0; host.refreshData(0); host.toast(host.getString(R.string.settings_ui_looking_for_books)); });
         g.add(host.getString(R.string.settings_ui_file_access),
                 host.getString(host.hasFileAccess() ? R.string.settings_ui_allowed : R.string.settings_ui_off), host::requestFileAccess);
+    }
+
+    /** Bottom bar placement and what the top bar shows. */
+    private void bars(MainActivity host, MainActivity.Rows g) {
+        if (!host.store.statusBar()) {
+            g.add(host.getString(R.string.settings_ui_status_strip), host.getString(R.string.settings_ui_top_bar_uses_system),
+                    () -> open(host, SHELL));
+            return;
+        }
+        g.segments(host.getString(R.string.settings_ui_bottom_bar),
+                host.getResources().getStringArray(R.array.settings_ui_bottom_bar_modes),
+                host.store.dockInTopBar() ? 1 : 0, i -> {
+                    host.store.setDockInTopBar(i == 1);
+                    host.render();
+                });
+        String[][] items = {
+                {"time", host.getString(R.string.settings_ui_top_bar_time)},
+                {"reading", host.getString(R.string.settings_ui_top_bar_reading)},
+                {"notifications", host.getString(R.string.settings_ui_top_bar_notifications)},
+                {"wifi", host.getString(R.string.settings_ui_top_bar_wifi)},
+                {"battery", host.getString(R.string.settings_ui_top_bar_battery)},
+        };
+        for (String[] item : items) {
+            g.toggle(item[1], host.store.topBarShows(item[0]), on -> {
+                host.store.setTopBarShows(item[0], on);
+                host.render();
+            });
+        }
     }
 
     private void shell(MainActivity host, MainActivity.Rows g) {

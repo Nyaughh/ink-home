@@ -90,6 +90,7 @@ public class Glyph extends Drawable {
             case "more":
                 for (int x = 5; x <= 19; x += 7) c.drawRect(x-1,11,x+1,13,solid);
                 break;
+            case "menu": segment(c,4,6,20,6); segment(c,4,12,20,12); segment(c,4,18,20,18); break;
             case "plus": segment(c,12,5,12,19); segment(c,5,12,19,12); break;
             case "minus": segment(c,5,12,19,12); break;
             case "check": lines(c,3,12, 9,18, 21,5); break;

@@ -80,22 +80,55 @@ public final class Structure {
         return target;
     }
 
+    /** Which parts of the top bar to show, and the optional ☰ and reading-time actions. */
+    public static final class StatusOptions {
+        public boolean time = true, notifications = true, wifi = true, battery = true;
+        /** Today's reading, shown when not null; tapping it runs {@link #openReading}. */
+        public String reading;
+        public Runnable openReading;
+        /** Shows ☰ at the end of the bar when not null. */
+        public Runnable openMenu;
+        public String menuLabel;
+        /** Side padding in pixels; negative keeps the default. */
+        public int sidePadding = -1;
+    }
+
     public View statusStrip(String time, int notifications, int wifi, int battery,
                             boolean charging, Runnable openPanel) {
+        return statusStrip(time, notifications, wifi, battery, charging, openPanel, new StatusOptions());
+    }
+
+    public View statusStrip(String time, int notifications, int wifi, int battery,
+                            boolean charging, Runnable openPanel, StatusOptions show) {
         LinearLayout strip = column();
         LinearLayout row = row(Tokens.Bar.STATUS);
-        row.setPadding(f.u(8), 0, f.u(8), 0);
-        TextView clock = text(time, BODY);
+        int side = show.sidePadding >= 0 ? show.sidePadding : f.u(8);
+        // The ☰ target brings its own inner padding, so the end edge needs less.
+        row.setPadding(side, 0, show.openMenu != null ? Math.max(0, side - f.u(12)) : side, 0);
+        TextView clock = text(show.time ? time : "", BODY);
         clock.setTypeface(Type.sans(f.context, 600));
         flex(row, clock);
-        if (notifications > 0) {
+        if (show.reading != null) {
+            TextView reading = text(show.reading, META);
+            reading.setGravity(Gravity.CENTER);
+            reading.setPadding(f.u(8), 0, f.u(8), 0);
+            reading.setMinHeight(f.u(Tokens.Bar.STATUS));
+            action(reading, null, show.openReading);
+            row.addView(reading);
+        }
+        if (show.notifications && notifications > 0) {
             inlineGlyph(row, "bell", -1);
             row.addView(text(String.valueOf(notifications), META));
         }
-        inlineGlyph(row, wifi < 0 ? "wifi-off" : "wifi", wifi);
-        row.addView(text(f.context.getString(R.string.reader_ui_percent, battery), META));
-        inlineGlyph(row, charging ? "battery-charging" : "battery", battery);
-        inlineGlyph(row, "tune", -1);
+        if (show.wifi) inlineGlyph(row, wifi < 0 ? "wifi-off" : "wifi", wifi);
+        if (show.battery) {
+            row.addView(text(f.context.getString(R.string.reader_ui_percent, battery), META));
+            inlineGlyph(row, charging ? "battery-charging" : "battery", battery);
+        }
+        if (show.openMenu != null) {
+            FrameLayout menu = icon("menu", show.menuLabel, show.openMenu, Tokens.Bar.STATUS);
+            row.addView(menu, new LinearLayout.LayoutParams(f.u(44), f.u(Tokens.Bar.STATUS)));
+        }
         strip.addView(row);
         rule(strip, false);
         String notificationCount = f.context.getResources().getQuantityString(

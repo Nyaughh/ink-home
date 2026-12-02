@@ -336,6 +336,42 @@ public class UpgradeDataTest {
         assertValid(layout);
     }
 
+    @Test public void pagesRoundTripAndOlderLayoutsLoadAsOnePage() {
+        MainActivity activity = homeActivity(new java.util.HashMap<>());
+        HomeLayout layout = new HomeLayout();
+        layout.addPage();
+        layout.addPage();
+        layout.items.add(new HomeLayout.Item("clock", "default", 0, 0, 4, 4));
+        HomeLayout.Item second = new HomeLayout.Item("clock", "default", 0, 0, 4, 4);
+        second.page = 2;
+        layout.items.add(second);
+        layout.save(activity);
+        HomeLayout restored = HomeLayout.load(activity);
+        assertEquals(3, restored.pages);
+        assertEquals(0, restored.items.get(0).page);
+        assertEquals(2, restored.items.get(1).page);
+        // The empty middle page survives the round trip.
+        assertTrue(restored.on(1).isEmpty());
+
+        Map<String, Object> values = new java.util.HashMap<>();
+        values.put("homeCanvasV1", """
+                {"cols":4,"rows":16,"items":[{"key":"a","type":"clock","x":0,"y":0,"w":4,"h":4,
+                "settings":{}}],"hiddenWidgetIds":[]}
+                """);
+        HomeLayout old = HomeLayout.load(homeActivity(values));
+        assertEquals(1, old.pages);
+        assertEquals(0, old.items.get(0).page);
+
+        // An item on a page beyond the saved count is dropped rather than shown nowhere.
+        values.put("homeCanvasV1", """
+                {"cols":4,"rows":16,"pages":2,"items":[{"key":"b","type":"clock","x":0,"y":0,"w":4,"h":4,
+                "page":5,"settings":{}}],"hiddenWidgetIds":[]}
+                """);
+        HomeLayout stray = HomeLayout.load(homeActivity(values));
+        assertEquals(2, stray.pages);
+        assertTrue(stray.items.isEmpty());
+    }
+
     @Test public void emptyCanvasAndRepeatedComponentsRoundTrip() {
         MainActivity activity = homeActivity(new java.util.HashMap<>());
         HomeLayout layout = new HomeLayout();

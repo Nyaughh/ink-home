@@ -123,6 +123,7 @@ public class MainActivity extends Activity {
     private LinearLayout statusBar;
     private FrameLayout content;
     private LinearLayout dock;
+    private View dockRule;
     private FrameLayout overlay;
 
     private Screen screen = Screen.HOME;
@@ -193,7 +194,8 @@ public class MainActivity extends Activity {
         root.addView(statusBar, new LinearLayout.LayoutParams(-1, -2));
         content = new FrameLayout(this);
         root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
-        root.addView(ink.hair(), new LinearLayout.LayoutParams(-1, ink.folio.rule));
+        dockRule = ink.hair();
+        root.addView(dockRule, new LinearLayout.LayoutParams(-1, ink.folio.rule));
         dock = ink.row();
         root.addView(dock, new LinearLayout.LayoutParams(-1, -2));
         shell.addView(root, new FrameLayout.LayoutParams(-1, -1));
@@ -302,6 +304,7 @@ public class MainActivity extends Activity {
         super.onSaveInstanceState(state);
         state.putInt(READER_PANEL_TASK, readerPanelTask);
         state.putString("screen", screen.name());
+        state.putInt("homePage", homePage);
         state.putString("libraryTab", libTab);
         state.putString("libraryDetail", libraryDetail);
         state.putString("collection", libCollection);
@@ -319,6 +322,7 @@ public class MainActivity extends Activity {
     private void restoreNavigation(Bundle state) {
         if (state == null) return;
         screen = Screen.valueOf(state.getString("screen", Screen.HOME.name()));
+        homePage = state.getInt("homePage", 0);
         libTab = state.getString("libraryTab", libTab);
         libraryDetail = state.getString("libraryDetail");
         libCollection = state.getString("collection");
@@ -376,8 +380,10 @@ public class MainActivity extends Activity {
         }
         if (sheets.dismiss()) return;
         if (panelOpen) { closePanel(); return; }
-        // Home on Home clears ghosting; otherwise it returns to the home page.
-        if (screen == Screen.HOME && hasWindowFocus()) cleanScreen();
+        // Home on a later Home page returns to the first; on the first it clears ghosting;
+        // elsewhere it returns to Home.
+        if (screen == Screen.HOME && hasWindowFocus() && homePage > 0 && !homeEditor.active()) showHomePage(0);
+        else if (screen == Screen.HOME && hasWindowFocus()) cleanScreen();
         else go(Screen.HOME);
     }
 
@@ -632,6 +638,15 @@ public class MainActivity extends Activity {
 
     // ================================================================== navigation
 
+    /** The Home page shown last; Home and the editor open on it. */
+    int homePage;
+
+    void showHomePage(int page) {
+        if (page == homePage) return;
+        homePage = page;
+        render();
+    }
+
     void editHome() {
         editHome(null);
     }
@@ -693,11 +708,23 @@ public class MainActivity extends Activity {
      * Readblio-style bottom bar: settings on the left (home while in settings), today's reading
      * time in the middle, and a chevron on the right that opens the menu.
      */
+    private String readingTodayLabel() {
+        int today = stats == null ? 0 : stats.today();
+        int goal = store.dailyGoal();
+        return goal > 0 ? getString(R.string.launcher_today_goal, today, goal) : getString(R.string.launcher_today_duration, Stats.hm(this, today));
+    }
+
     private void renderDock() {
         dock.removeAllViews();
         dock.setPadding(ink.dp(8), 0, ink.dp(8), 0);
         int dockHeight = ink.dp(52) - ink.folio.rule;
-        if (homeEditor.active() && screen == Screen.HOME) {
+        boolean editing = homeEditor.active() && screen == Screen.HOME;
+        // With its buttons moved to the top bar's ☰, the bottom bar only appears for the Home editor.
+        int shown = editing || !store.dockInTopBar() ? View.VISIBLE : View.GONE;
+        dock.setVisibility(shown);
+        dockRule.setVisibility(shown);
+        if (shown == View.GONE) return;
+        if (editing) {
             dock.addView(homeEditor.toolbar(), new LinearLayout.LayoutParams(-1, dockHeight));
             return;
         }
@@ -709,9 +736,7 @@ public class MainActivity extends Activity {
         left.setOnClickListener(v -> go(inSettings ? Screen.HOME : Screen.SETTINGS));
         dock.addView(left, new LinearLayout.LayoutParams(ink.dp(52), dockHeight));
 
-        int today = stats == null ? 0 : stats.today();
-        int goal = store.dailyGoal();
-        String label = goal > 0 ? getString(R.string.launcher_today_goal, today, goal) : getString(R.string.launcher_today_duration, Stats.hm(this, today));
+        String label = readingTodayLabel();
         TextView mid = ink.center(ink.oneLine(ink.text(label, TypeScale.BODY, ink.TEXT)));
         mid.setGravity(Gravity.CENTER);
         mid.setBackground(ink.pressable());
@@ -741,7 +766,9 @@ public class MainActivity extends Activity {
         sheet.setBackgroundColor(ink.PAPER);
         sheet.setClickable(true);
         sheet.setPadding(ink.dp(12), ink.dp(14), ink.dp(12), ink.dp(10));
+        boolean fromTop = store.dockInTopBar();
         Object[][] items = {
+                {"settings", getString(R.string.launcher_settings), (Runnable) () -> go(Screen.SETTINGS), Screen.SETTINGS},
                 {"home", getString(R.string.launcher_home), (Runnable) () -> go(Screen.HOME), Screen.HOME},
                 {"library", getString(R.string.launcher_library), (Runnable) () -> go(Screen.LIBRARY), Screen.LIBRARY},
                 {"stats", getString(R.string.launcher_stats), (Runnable) () -> go(Screen.STATS), Screen.STATS},
@@ -751,6 +778,8 @@ public class MainActivity extends Activity {
                 {"wifi", getString(R.string.launcher_wi_fi), (Runnable) this::openWifi, null},
                 {"tune", getString(R.string.launcher_control_panel), (Runnable) () -> { closePanel(); openPanel(); }, null},
         };
+        // Settings has its own button in the bottom bar; it joins the menu only when that bar is in ☰.
+        if (!fromTop) items = Arrays.copyOfRange(items, 1, items.length);
         LinearLayout line = null;
         for (int i = 0; i < items.length; i++) {
             if (i % 4 == 0) {
@@ -776,16 +805,20 @@ public class MainActivity extends Activity {
             line.addView(cell, lp);
         }
         LinearLayout wrap = ink.col();
-        wrap.addView(ink.hair());
+        if (!fromTop) wrap.addView(ink.hair());
         wrap.addView(sheet);
+        if (fromTop) wrap.addView(ink.hair());
         int width = ink.folio.windowClass() == WindowClass.EXPANDED ? Math.min(content.getWidth(), ink.dp(480)) : -1;
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(width, -2, Gravity.END | Gravity.BOTTOM);
-        // The dock stays visible and handles its own taps while the menu is open.
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(width, -2,
+                Gravity.END | (fromTop ? Gravity.TOP : Gravity.BOTTOM));
+        // The bar that opened the menu stays visible and handles its own taps while it is open.
         FrameLayout.LayoutParams bounds = (FrameLayout.LayoutParams) overlay.getLayoutParams();
-        bounds.bottomMargin = dock.getHeight() + ink.folio.rule;
+        bounds.topMargin = fromTop ? statusBar.getHeight() : 0;
+        bounds.bottomMargin = fromTop ? 0 : dock.getHeight() + ink.folio.rule;
         overlay.setLayoutParams(bounds);
         overlay.addView(ink.scroller(wrap), params);
         renderDock();
+        updateStatusBar(false);
     }
 
     /** Standard page header: back button (optional), title, faint count, then right-side actions. */
@@ -830,13 +863,29 @@ public class MainActivity extends Activity {
         Wifi wifi = wifi();
         int notes = Notifs.count();
         String time = timeText(new Date());
-        String sig = time + bat.percent + bat.charging + wifi.level + wifi.connected + notes;
+        Structure.StatusOptions show = new Structure.StatusOptions();
+        show.time = store.topBarShows("time");
+        show.notifications = store.topBarShows("notifications");
+        show.wifi = store.topBarShows("wifi");
+        show.battery = store.topBarShows("battery");
+        if (store.topBarShows("reading")) {
+            show.reading = readingTodayLabel();
+            show.openReading = () -> go(Screen.STATS);
+        }
+        if (store.dockInTopBar()) {
+            show.menuLabel = getString(menuOpen ? R.string.launcher_close_menu : R.string.launcher_open_menu);
+            show.openMenu = () -> { if (menuOpen) closePanel(); else openMenu(); };
+        }
+        // Line the bar up with Home's side margins.
+        show.sidePadding = ink.dp(ink.folio.windowClass().margin);
+        String sig = time + bat.percent + bat.charging + wifi.level + wifi.connected + notes
+                + show.time + show.notifications + show.wifi + show.battery + show.reading + show.menuLabel;
         if (!force && sig.equals(statusSignature)) return;
         statusSignature = sig;
 
         statusBar.removeAllViews();
         View strip = new Structure(ink.folio).statusStrip(time, Math.max(0, notes),
-                wifi.connected ? wifi.level : -1, bat.percent, bat.charging, this::togglePanel);
+                wifi.connected ? wifi.level : -1, bat.percent, bat.charging, this::togglePanel, show);
         strip.setOnTouchListener(new View.OnTouchListener() {
             private float startX, startY;
 
@@ -904,6 +953,7 @@ public class MainActivity extends Activity {
         overlay.setVisibility(View.GONE);
         if (menuOpen) {
             FrameLayout.LayoutParams bounds = (FrameLayout.LayoutParams) overlay.getLayoutParams();
+            bounds.topMargin = 0;
             bounds.bottomMargin = 0;
             overlay.setLayoutParams(bounds);
         }

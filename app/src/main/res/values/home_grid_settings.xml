@@ -5,5 +5,11 @@
     <string name="home_grid_columns">Columns</string>
     <string name="home_grid_rows">Rows</string>
     <string name="home_default_borders">Show widget borders by default</string>
+    <string name="home_grid_gap">Space between widgets</string>
+    <string-array name="home_grid_gaps">
+        <item>None</item>
+        <item>Small</item>
+        <item>Large</item>
+    </string-array>
     <string name="home_grid_cannot_fit">Your widgets need more space. Choose a larger grid.</string>
 </resources>

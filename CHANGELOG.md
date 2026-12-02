@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0 (2026-12-03)
+
+- Home can have several pages. Swipe sideways or tap the dots to change page; page keys work too, and Home on a later page returns to the first. In the editor, a page bar switches pages and adds or removes them.
+- Settings › Top & bottom bars: move the bottom bar's buttons into a ☰ menu at the end of the top bar, and choose whether the top bar shows the time, today's reading, notifications, Wi‑Fi and battery. The top bar lines up with Home's side margins, and its control-panel icon is gone (tap the bar instead).
+- Settings › Home grid › Space between widgets turns Home into separate cards.
+- The editor's Reset offers a Bento layout alongside the reading layout.
+- A slow sideways swipe on Home no longer opens the editor.
+
 ## 2.1.4 (2026-12-03)
 
 - On Boox, the "set successfully" notice no longer appears while you read or use Home. The sleep picture is handed to Boox only when you choose Book or a Picture in Settings › Sleep screen; after that Ink Home updates the picture in place and Boox shows the latest one each time it sleeps.

@@ -27,6 +27,8 @@ final class HomeEditor {
     private HomeLayout draft;
     private String selected;
     private HomeGrid grid;
+    /** The page being edited. New widgets go here. */
+    private int page;
 
     HomeEditor(MainActivity host) {
         this.host = host;
@@ -43,6 +45,10 @@ final class HomeEditor {
         if (!active()) {
             original = HomeLayout.load(host);
             draft = original.copy();
+            page = draft.clampPage(host.homePage);
+        }
+        if (key != null) {
+            for (HomeLayout.Item item : draft.items) if (item.key.equals(key)) page = item.page;
         }
         selected = key;
         inspector = null;
@@ -56,9 +62,65 @@ final class HomeEditor {
     }
 
     void show(LinearLayout col) {
+        col.addView(pageBar(), new LinearLayout.LayoutParams(-1, host.ink.dp(48)));
         canvas = new FrameLayout(host);
         col.addView(canvas, new LinearLayout.LayoutParams(-1, 0, 1));
         rebuildCanvas();
+    }
+
+    /** ‹ Page 1 of 2 ›   Add page   Remove page */
+    private View pageBar() {
+        LinearLayout bar = host.ink.row();
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        View previous = host.ink.iconButton("back", () -> turn(page - 1));
+        previous.setContentDescription(label(R.string.reader_ui_previous_page));
+        previous.setVisibility(page > 0 ? View.VISIBLE : View.INVISIBLE);
+        bar.addView(previous, new LinearLayout.LayoutParams(host.ink.dp(44), -1));
+        TextView where = host.ink.medium(label(R.string.editor_page_of, page + 1, draft.pages), 15);
+        where.setGravity(Gravity.CENTER);
+        bar.addView(where, new LinearLayout.LayoutParams(-2, -1));
+        View next = host.ink.iconButton("forward", () -> turn(page + 1));
+        next.setContentDescription(label(R.string.reader_ui_next_page));
+        next.setVisibility(page + 1 < draft.pages ? View.VISIBLE : View.INVISIBLE);
+        bar.addView(next, new LinearLayout.LayoutParams(host.ink.dp(44), -1));
+        bar.addView(new View(host), new LinearLayout.LayoutParams(0, 1, 1));
+        toolbarAction(bar, R.string.editor_add_page, this::addPage, false);
+        if (draft.pages > 1) toolbarAction(bar, R.string.editor_remove_page, this::removePage, false);
+        return bar;
+    }
+
+    private void turn(int target) {
+        int next = draft.clampPage(target);
+        if (next == page) return;
+        page = next;
+        selected = null;
+        inspector = null;
+        position.clear();
+        host.render();
+    }
+
+    private void addPage() {
+        int added = draft.addPage();
+        if (added < 0) {
+            host.toast(label(R.string.editor_page_limit, HomeLayout.MAX_PAGES));
+            return;
+        }
+        turn(added);
+    }
+
+    private void removePage() {
+        Runnable remove = () -> {
+            draft.removePage(page);
+            for (HomeComponent module : HomeComponents.all()) module.prune(host, original, draft);
+            page = draft.clampPage(page);
+            selected = null;
+            inspector = null;
+            position.clear();
+            host.render();
+        };
+        if (draft.on(page).isEmpty()) remove.run();
+        else host.sheets.message(label(R.string.editor_remove_page_title), label(R.string.editor_remove_page_note),
+                label(R.string.editor_remove_page), remove);
     }
 
     private void select(HomeLayout.Item item) {
@@ -75,7 +137,7 @@ final class HomeEditor {
         }
         inspector = null;
         canvas.removeAllViews();
-        grid = new HomeGrid(host, draft, item -> {
+        grid = new HomeGrid(host, draft, page, item -> {
             if (item != null || selected != null) select(item);
             else gallery();
         }, this::gallery, selected);
@@ -125,9 +187,9 @@ final class HomeEditor {
         toolbarSlot = new FrameLayout(host);
         actions = host.ink.row();
         toolbarAction(actions, R.string.editor_add, this::gallery);
-        toolbarAction(actions, R.string.editor_reset, () -> host.sheets.message(
-                label(R.string.editor_reset_title), label(R.string.editor_reset_note),
-                label(R.string.editor_reset), this::reset));
+        toolbarAction(actions, R.string.editor_reset, () -> host.choose(label(R.string.editor_reset_title),
+                new String[]{label(R.string.editor_preset_reading), label(R.string.editor_preset_bento)}, -1,
+                i -> reset(i == 1 ? HomeLayout.bentoPreset() : HomeLayout.preset(host))));
         toolbarAction(actions, R.string.library_ui_cancel, this::cancel);
         toolbarAction(actions, R.string.service_ui_save, this::save);
         toolbarSlot.addView(actions, new FrameLayout.LayoutParams(-1, -1));
@@ -135,11 +197,16 @@ final class HomeEditor {
     }
 
     private void toolbarAction(LinearLayout bar, int title, Runnable action) {
+        toolbarAction(bar, title, action, true);
+    }
+
+    private void toolbarAction(LinearLayout bar, int title, Runnable action, boolean stretch) {
         TextView button = host.ink.medium(label(title), 15);
         button.setGravity(Gravity.CENTER);
         button.setBackground(host.ink.pressable());
         button.setOnClickListener(v -> action.run());
-        bar.addView(button, new LinearLayout.LayoutParams(0, -1, 1));
+        if (!stretch) button.setPadding(host.ink.dp(10), 0, host.ink.dp(10), 0);
+        bar.addView(button, stretch ? new LinearLayout.LayoutParams(0, -1, 1) : new LinearLayout.LayoutParams(-2, -1));
     }
 
     private String label(int res, Object... args) {
@@ -174,12 +241,13 @@ final class HomeEditor {
         for (HomeComponent module : HomeComponents.all()) module.beforeSave(host, original);
         draft.save(host);
         for (HomeComponent module : HomeComponents.all()) module.finish(host, draft);
+        host.homePage = page;
         finish();
         host.render();
     }
 
-    private void reset() {
-        HomeLayout preset = HomeLayout.preset(host);
+    /** Replaces the draft (all pages) with a preset; Save keeps it and Cancel returns to the saved Home. */
+    private void reset(HomeLayout preset) {
         if (!preset.changeGrid(draft.cols, draft.rows)) {
             host.toast(label(R.string.editor_blocked));
             return;
@@ -190,6 +258,7 @@ final class HomeEditor {
         }
         for (HomeComponent module : HomeComponents.all()) module.prune(host, original, preset);
         draft = preset;
+        page = 0;
         selected = null;
         host.render();
     }
@@ -276,7 +345,7 @@ final class HomeEditor {
         host.sheets.dismiss();
         HomeLayout session = draft;
         component.configureNew(host, item, () -> {
-            if (session != draft || !draft.fits(replacement, item.x, item.y, item.w, item.h)) {
+            if (session != draft || !draft.fits(item.page, replacement, item.x, item.y, item.w, item.h)) {
                 component.release(host, item);
                 return;
             }
@@ -324,8 +393,11 @@ final class HomeEditor {
     private HomeLayout.Item firstSpace(HomeComponent component, String variant, int w, int h) {
         for (int y = 0; y <= draft.rows - h; y++) {
             for (int x = 0; x <= draft.cols - w; x++) {
-                if (draft.fits(null, x, y, w, h))
-                    return new HomeLayout.Item(component.id(), variant, x, y, w, h);
+                if (draft.fits(page, null, x, y, w, h)) {
+                    HomeLayout.Item item = new HomeLayout.Item(component.id(), variant, x, y, w, h);
+                    item.page = page;
+                    return item;
+                }
             }
         }
         return null;
@@ -358,6 +430,7 @@ final class HomeEditor {
         target.y = location.y;
         target.w = location.w;
         target.h = location.h;
+        target.page = location.page;
     }
 
     private HomeLayout.Item replacementSpace(HomeComponent component, String variant, HomeLayout.Item current) {
@@ -370,12 +443,15 @@ final class HomeEditor {
                 }
             }
         }
-        return width == 0 ? null : new HomeLayout.Item(component.id(), variant, current.x, current.y, width, height);
+        if (width == 0) return null;
+        HomeLayout.Item place = new HomeLayout.Item(component.id(), variant, current.x, current.y, width, height);
+        place.page = current.page;
+        return place;
     }
 
     private void replacements(HomeComponent component, HomeLayout.Item candidate, boolean restore) {
         LinearLayout choices = panel();
-        for (HomeLayout.Item current : draft.items) {
+        for (HomeLayout.Item current : draft.on(page)) {
             HomeLayout.Item place = replacementSpace(component, candidate.variant, current);
             if (place == null) continue;
             String name = HomeComponents.get(current.type).name(host);

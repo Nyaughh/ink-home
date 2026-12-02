@@ -19,8 +19,24 @@ final class HomeScreen implements Screen {
             host.homeEditor.show(page);
         } else {
             page.setOnLongClickListener(v -> { host.editHome(); return true; });
-            page.addView(new HomeGrid(host, HomeLayout.load(host), null, host::editHome, null),
-                    new LinearLayout.LayoutParams(-1, 0, 1));
+            HomeLayout layout = HomeLayout.load(host);
+            host.homePage = layout.clampPage(host.homePage);
+            HomeGrid grid = new HomeGrid(host, layout, host.homePage, null, host::editHome, null);
+            if (layout.pages <= 1) {
+                page.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1));
+                return;
+            }
+            int pages = layout.pages;
+            Runnable previous = () -> { if (host.homePage > 0) host.showHomePage(host.homePage - 1); };
+            Runnable next = () -> { if (host.homePage < pages - 1) host.showHomePage(host.homePage + 1); };
+            // Page keys and reader-style controls turn Home pages too.
+            host.pagePrev = previous;
+            host.pageNext = next;
+            android.widget.FrameLayout swipes = HomePages.swipes(host, previous, next);
+            swipes.addView(grid, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            page.addView(swipes, new LinearLayout.LayoutParams(-1, 0, 1));
+            page.addView(new HomePages.Dots(host, host.ink, pages, host.homePage, host::showHomePage),
+                    new LinearLayout.LayoutParams(-1, host.ink.dp(32)));
         }
     }
 }

@@ -262,6 +262,22 @@
     <string name="settings_ui_appearance">Appearance</string>
     <string name="settings_ui_pictures">Wallpaper &amp; sleep screen</string>
     <string name="settings_ui_pictures_summary">Sleep screen: %1$s · Wallpaper: %2$s</string>
+    <string name="settings_ui_bars">Top &amp; bottom bars</string>
+    <string name="settings_ui_bars_summary_dock">Bottom bar shown</string>
+    <string name="settings_ui_bars_summary_menu">Bottom bar in the top bar\'s ☰ menu</string>
+    <string name="settings_ui_bars_system">Android status bar · bottom bar shown</string>
+    <string name="settings_ui_bottom_bar">Bottom bar</string>
+    <string-array name="settings_ui_bottom_bar_modes">
+        <item>Show</item>
+        <item>Move to ☰</item>
+    </string-array>
+    <string name="settings_ui_bottom_bar_note">Move to ☰ hides the bottom bar and puts its buttons in a ☰ menu at the end of the top bar.</string>
+    <string name="settings_ui_top_bar_uses_system">The top bar is Android\'s status bar. Choose Ink Home\'s in System shell to change it or move the bottom bar into it.</string>
+    <string name="settings_ui_top_bar_time">Time in the top bar</string>
+    <string name="settings_ui_top_bar_notifications">Notifications in the top bar</string>
+    <string name="settings_ui_top_bar_wifi">Wi‑Fi in the top bar</string>
+    <string name="settings_ui_top_bar_battery">Battery in the top bar</string>
+    <string name="settings_ui_top_bar_reading">Today\'s reading in the top bar</string>
     <string name="settings_ui_display_refresh">Display &amp; refresh</string>
     <string name="settings_ui_reading">Reading</string>
     <string name="settings_ui_library">Library</string>

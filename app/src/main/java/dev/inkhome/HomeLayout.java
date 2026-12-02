@@ -24,7 +24,10 @@ import java.util.UUID;
 final class HomeLayout {
     static final int COLS = 4, ROWS = 16;
     static final int MIN_COLS = 3, MAX_COLS = 6, MIN_ROWS = 4, MAX_ROWS = 16;
+    static final int MAX_PAGES = 9;
     int cols = COLS, rows = ROWS;
+    /** Home pages share one grid size; each item belongs to exactly one page. */
+    int pages = 1;
     private static final String KEY = "homeCanvasV1";
     final List<Item> items = new ArrayList<>();
     final List<Integer> hiddenWidgetIds = new ArrayList<>();
@@ -32,6 +35,7 @@ final class HomeLayout {
     static final class Item {
         String key, type, variant;
         int x, y, w, h;
+        int page;
         final Map<String, String> settings = new LinkedHashMap<>();
 
         Item(String type, String variant, int x, int y, int w, int h) {
@@ -47,6 +51,7 @@ final class HomeLayout {
         Item copy() {
             Item copy = new Item(type, variant, x, y, w, h);
             copy.key = key;
+            copy.page = page;
             copy.settings.putAll(settings);
             return copy;
         }
@@ -56,15 +61,53 @@ final class HomeLayout {
         HomeLayout copy = new HomeLayout();
         copy.cols = cols;
         copy.rows = rows;
+        copy.pages = pages;
         for (Item item : items) copy.items.add(item.copy());
         copy.hiddenWidgetIds.addAll(hiddenWidgetIds);
         return copy;
     }
 
+    /** The items on one page, in layout order. */
+    List<Item> on(int page) {
+        List<Item> result = new ArrayList<>();
+        for (Item item : items) if (item.page == page) result.add(item);
+        return result;
+    }
+
+    int clampPage(int page) {
+        return Math.max(0, Math.min(pages - 1, page));
+    }
+
+    /** Appends an empty page and returns its index, or -1 at the limit. */
+    int addPage() {
+        if (pages >= MAX_PAGES) return -1;
+        return pages++;
+    }
+
+    /** Removes a page and its items; later pages move down. Returns the removed items. */
+    List<Item> removePage(int page) {
+        List<Item> removed = new ArrayList<>();
+        if (pages <= 1 || page < 0 || page >= pages) return removed;
+        for (Iterator<Item> it = items.iterator(); it.hasNext(); ) {
+            Item item = it.next();
+            if (item.page == page) {
+                removed.add(item);
+                it.remove();
+            } else if (item.page > page) item.page--;
+        }
+        pages--;
+        return removed;
+    }
+
+    /** Checks the page of {@code ignore}, or the first page when there is none. */
     boolean fits(Item ignore, int x, int y, int w, int h) {
+        return fits(ignore == null ? 0 : ignore.page, ignore, x, y, w, h);
+    }
+
+    boolean fits(int page, Item ignore, int x, int y, int w, int h) {
         if (w < 1 || h < 1 || x < 0 || y < 0 || x > cols - w || y > rows - h) return false;
         for (Item item : items) {
-            if (item != ignore && x < item.x + item.w && x + w > item.x
+            if (item != ignore && item.page == page && x < item.x + item.w && x + w > item.x
                     && y < item.y + item.h && y + h > item.y) return false;
         }
         return true;
@@ -103,8 +146,9 @@ final class HomeLayout {
         BitSet next = cells(x, y, selected.w, selected.h);
         if (next.isEmpty()) return null;
         List<Item> neighbours = new ArrayList<>();
+        List<Item> page = on(selected.page);
         int distance = 0;
-        for (Item other : items) {
+        for (Item other : page) {
             if (other == selected || !next.intersects(cells(other))) continue;
             neighbours.add(other);
             distance = Math.max(distance, dx == 0 ? other.h : other.w);
@@ -117,7 +161,7 @@ final class HomeLayout {
         BitSet occupied = cells(acrossX, acrossY, selected.w, selected.h);
         if (!occupied.isEmpty()) {
             Placement swap = new Placement(selected, acrossX, acrossY, selected.w, selected.h);
-            for (Item other : items) {
+            for (Item other : page) {
                 if (other == selected) continue;
                 boolean pushed = neighbours.contains(other);
                 int ox = other.x - (pushed ? dx * selected.w : 0);
@@ -181,7 +225,7 @@ final class HomeLayout {
         int area = w * h;
         List<Item> blocked = new ArrayList<>();
         List<Item> others = new ArrayList<>();
-        for (Item other : items) {
+        for (Item other : on(selected.page)) {
             if (other == selected) continue;
             others.add(other);
             area += other.w * other.h;
@@ -277,6 +321,28 @@ final class HomeLayout {
     boolean changeGrid(int newCols, int newRows) {
         if (!validGrid(newCols, newRows)) return false;
         if (cols == newCols && rows == newRows) return true;
+        // Every page must fit before any changes, so try them on a copy first.
+        HomeLayout trial = copy();
+        for (int p = 0; p < pages; p++) {
+            if (!trial.pageOnly(p).changeSinglePage(newCols, newRows)) return false;
+        }
+        for (int p = 0; p < pages; p++) pageOnly(p).changeSinglePage(newCols, newRows);
+        cols = newCols;
+        rows = newRows;
+        return true;
+    }
+
+    /** A view of one page whose items are this layout's own instances. */
+    private HomeLayout pageOnly(int page) {
+        HomeLayout sub = new HomeLayout();
+        sub.cols = cols;
+        sub.rows = rows;
+        sub.items.addAll(on(page));
+        return sub;
+    }
+
+    private boolean changeSinglePage(int newCols, int newRows) {
+        if (cols == newCols && rows == newRows) return true;
         if (items.size() > newCols * newRows) return false;
 
         HomeLayout draft = copy();
@@ -338,6 +404,26 @@ final class HomeLayout {
 
     static HomeLayout preset(MainActivity host) {
         return readingPreset(host, "cover");
+    }
+
+    /** Separate bordered cards: book and apps, clock and this week, up next and calendar, reading month. */
+    static HomeLayout bentoPreset() {
+        HomeLayout home = new HomeLayout();
+        home.card("current", "cover", 0, 0, 3, 6);
+        home.card("apps", "column", 3, 0, 1, 6);
+        home.card("clock", "default", 0, 6, 2, 3);
+        home.card("month", "week", 2, 6, 2, 3);
+        home.card("next", "covers", 0, 9, 2, 4);
+        home.card("calendar", "default", 2, 9, 2, 4);
+        home.card("month", "default", 0, 13, 4, 3);
+        return home;
+    }
+
+    private void card(String type, String variant, int x, int y, int w, int h) {
+        Item item = new Item(type, variant, x, y, w, h);
+        item.key = "bento-" + type + "-" + items.size();
+        item.settings.put("borders", "true");
+        items.add(item);
     }
 
     private static HomeLayout readingPreset(MainActivity host, String style) {
@@ -500,6 +586,8 @@ final class HomeLayout {
             home.cols = cols;
             home.rows = rows;
         }
+        // Layouts saved before pages existed have one page.
+        home.pages = Math.max(1, Math.min(MAX_PAGES, data.optInt("pages", 1)));
         Set<String> keys = new HashSet<>();
         JSONArray items = data.getJSONArray("items");
         for (int i = 0; i < items.length(); i++) {
@@ -512,8 +600,10 @@ final class HomeLayout {
             if (!Arrays.asList(variants).contains(variant)) variant = variants[0];
             Item item = new Item(component.id(), variant,
                     raw.optInt("x", -1), raw.optInt("y", -1), raw.optInt("w"), raw.optInt("h"));
+            item.page = raw.optInt("page", 0);
+            if (item.page < 0 || item.page >= home.pages) continue;
             // Size rules govern new spans. A module may tighten them after this placement was saved.
-            if (!home.fits(null, item.x, item.y, item.w, item.h)) continue;
+            if (!home.fits(item.page, null, item.x, item.y, item.w, item.h)) continue;
             String key = raw.optString("key", "");
             if (!key.isEmpty() && keys.add(key)) item.key = key;
             else keys.add(item.key);
@@ -542,11 +632,14 @@ final class HomeLayout {
         JSONArray cells = new JSONArray();
         try {
             for (Item item : items) {
-                cells.put(new JSONObject().put("key", item.key).put("type", item.type)
+                JSONObject cell = new JSONObject().put("key", item.key).put("type", item.type)
                         .put("variant", item.variant).put("x", item.x).put("y", item.y)
-                        .put("w", item.w).put("h", item.h).put("settings", new JSONObject(item.settings)));
+                        .put("w", item.w).put("h", item.h).put("settings", new JSONObject(item.settings));
+                if (item.page > 0) cell.put("page", item.page);
+                cells.put(cell);
             }
             data.put("cols", cols).put("rows", rows).put("items", cells).put("hiddenWidgetIds", new JSONArray(hiddenWidgetIds));
+            if (pages > 1) data.put("pages", pages);
         } catch (JSONException e) {
             throw new IllegalStateException("Cannot encode Home layout", e);
         }
