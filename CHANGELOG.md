@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.4 (2026-12-03)
+
+- On Boox, the "set successfully" notice no longer appears while you read or use Home. The sleep picture is handed to Boox only when you choose Book or a Picture in Settings › Sleep screen; after that Ink Home updates the picture in place and Boox shows the latest one each time it sleeps.
+- In the Home editor, the widget details panel keeps its scroll position as you change settings.
+- A bordered reading-goal ring fills its grid cell, so its border lines up with the widgets around it.
+
 ## 2.1.3 (2026-12-03)
 
 - In the Home editor, widget details show Width and Height as rows with − and + under Move, instead of a separate Resize page. Each tap goes to the next size the widget supports and has room for.

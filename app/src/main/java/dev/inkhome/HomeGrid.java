@@ -49,8 +49,8 @@ final class HomeGrid extends ViewGroup {
             FrameLayout tile = editing ? new FrameLayout(host) : new HomeWidgetTarget(host, item, component);
             tile.setTag(item);
             View rendered = component.render(host, item, false);
-            HomeTileFrame face = component.squareFace() ? (HomeTileFrame) ((FrameLayout) rendered).getChildAt(0)
-                    : (HomeTileFrame) rendered;
+            HomeTileFrame face = rendered instanceof HomeTileFrame ? (HomeTileFrame) rendered
+                    : (HomeTileFrame) ((FrameLayout) rendered).getChildAt(0);
             faces.add(face);
             tile.addView(rendered, new FrameLayout.LayoutParams(-1, -1));
             if (editing) {

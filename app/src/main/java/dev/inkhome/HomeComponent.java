@@ -24,7 +24,9 @@ abstract class HomeComponent {
         if (!preview && displaysCovers(host, item)) host.coverPage = true;
         HomeTileFrame frame = new HomeTileFrame(host, item, preview, rebuildOnResize(),
                 (width, height) -> renderContent(host, item, preview, width, height));
-        if (!squareFace()) return frame;
+        // A bordered square widget fills its cell so the border lines up with its neighbours;
+        // its content still centres a square inside.
+        if (!squareFace() || hasBorder(host, item)) return frame;
         FrameLayout holder = new FrameLayout(host) {
             @Override protected void onMeasure(int ws, int hs) {
                 int width = MeasureSpec.getSize(ws);

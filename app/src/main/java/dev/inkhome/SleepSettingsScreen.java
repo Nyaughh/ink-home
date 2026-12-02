@@ -24,6 +24,8 @@ final class SleepSettingsScreen implements Screen {
         body.addView(MainActivity.item(new Segmented(host.ink.folio, host.getString(R.string.stats_ui_sleep_screen), new String[]{host.getString(R.string.stats_ui_off), host.getString(R.string.stats_ui_book), host.getString(R.string.stats_ui_picture)}, Arrays.asList(keys).indexOf(mode), i -> {
             host.store.setSleepMode(keys[i]);
             host.sleepSignature = "";
+            // Choosing Book hands the picture to Boox once; later updates only rewrite the file.
+            if ("book".equals(keys[i])) host.requestSleepHandOff();
             host.updateSleepPicture("book".equals(keys[i]));
             host.render();
         })));

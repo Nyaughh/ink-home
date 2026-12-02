@@ -16,7 +16,9 @@ final class HomeInspector extends LinearLayout {
     static final class Position {
         String page;
         boolean expanded;
-        void clear() { page = null; expanded = false; }
+        /** Kept across refreshes so a tap does not jump the panel back to the top. */
+        int scrollY;
+        void clear() { page = null; expanded = false; scrollY = 0; }
     }
 
     private final MainActivity host;
@@ -78,7 +80,11 @@ final class HomeInspector extends LinearLayout {
         body.setPadding(ink.dp(12), ink.dp(8), ink.dp(12), ink.dp(8));
         scroll = ink.scroller(body);
         addView(scroll, new LayoutParams(-1, 0, 1));
+        int keep = position.scrollY;
         show(position.page);
+        position.scrollY = keep;
+        scroll.post(() -> scroll.scrollTo(0, keep));
+        scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> position.scrollY = y);
     }
 
     boolean back() {
@@ -108,6 +114,7 @@ final class HomeInspector extends LinearLayout {
 
     private void show(String page) {
         position.page = page;
+        position.scrollY = 0;
         body.removeAllViews();
         scroll.scrollTo(0, 0);
         back.setVisibility(VISIBLE);
