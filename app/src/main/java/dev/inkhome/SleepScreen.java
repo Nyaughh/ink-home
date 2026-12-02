@@ -31,8 +31,10 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Full-panel greyscale PNG in Pictures/Ink Home. Boox copies the file when the user sets it
- * as the screensaver, so it must be set again after a change.
+ * Full-panel greyscale PNG. On Boox it is written straight into Pictures and handed to the
+ * firmware as the sleep screen after every change; the firmware reads a file there in place,
+ * where it would keep a stale copy of one from a folder. Elsewhere it lives in
+ * Pictures/Ink Home for the user to choose.
  */
 final class SleepScreen {
 
@@ -50,7 +52,12 @@ final class SleepScreen {
         return d;
     }
 
-    static File file() { return new File(dir(), "Ink Home sleep.png"); }
+    private static final String NAME = "Ink Home sleep.png";
+
+    static File file(Context c) {
+        if (!OnyxSleep.present(c)) return new File(dir(), NAME);
+        return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), NAME);
+    }
 
     /** Sleep picture from the current book. Call off the UI thread. */
     static boolean writeBook(Context c, SleepSize size, Library.Book book, boolean realCovers, String detail) {
@@ -135,14 +142,14 @@ final class SleepScreen {
     }
 
     /** Pictures on the tablet the user could use (Pictures, Download, DCIM), newest first. */
-    static List<File> pictures() {
+    static List<File> pictures(Context c) {
         List<File> out = new ArrayList<>();
         File root = Environment.getExternalStorageDirectory();
         for (String d : new String[]{Environment.DIRECTORY_PICTURES, Environment.DIRECTORY_DOWNLOADS, Environment.DIRECTORY_DCIM, "Screensaver"}) {
             collect(new File(root, d), out, 0);
         }
-        out.remove(file());
-        out.removeIf(f -> f.getAbsolutePath().equals(file().getAbsolutePath()));
+        String own = file(c).getAbsolutePath(), folder = new File(dir(), NAME).getAbsolutePath();
+        out.removeIf(f -> f.getAbsolutePath().equals(own) || f.getAbsolutePath().equals(folder));
         out.sort((a, b) -> Long.compare(b.lastModified(), a.lastModified()));
         return out;
     }
@@ -218,7 +225,10 @@ final class SleepScreen {
     }
 
     private static boolean save(Context c, Bitmap out) {
-        android.util.AtomicFile png = new android.util.AtomicFile(file());
+        File file = file(c);
+        File parent = file.getParentFile();
+        if (parent != null && !parent.exists()) parent.mkdirs();
+        android.util.AtomicFile png = new android.util.AtomicFile(file);
         FileOutputStream fo = null;
         try {
             fo = png.startWrite();
@@ -230,7 +240,14 @@ final class SleepScreen {
         } finally {
             out.recycle();
         }
-        c.sendBroadcast(new Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE, Uri.fromFile(file())));
+        c.sendBroadcast(new Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE, Uri.fromFile(file)));
+        if (OnyxSleep.present(c)) {
+            // Earlier versions kept the picture in the folder for the user to set by hand.
+            File old = new File(dir(), NAME);
+            if (old.isFile() && old.delete()) {
+                c.sendBroadcast(new Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE, Uri.fromFile(old)));
+            }
+        }
         return true;
     }
 }

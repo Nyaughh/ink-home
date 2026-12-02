@@ -2060,7 +2060,7 @@ public class MainActivity extends Activity {
             String path = store.sleepSource();
             // Older versions retained only the exported picture.
             if (!path.isEmpty() && (!size.key().equals(store.sleepImageSize())
-                    || !"custom".equals(store.sleepFileMode()) || !SleepScreen.file().isFile())) {
+                    || !"custom".equals(store.sleepFileMode()) || !SleepScreen.file(this).isFile())) {
                 writeSleepImage(new File(path), store.sleepFill(), false);
             }
             return;
@@ -2078,7 +2078,7 @@ public class MainActivity extends Activity {
         boolean real = store.realCovers();
         String sig = size.key() + "|" + (b == null ? "none" : b.key() + b.title + b.author
                 + Covers.pending(this, b) + real + b.progress + detail);
-        if (!force && sig.equals(sleepSignature) && SleepScreen.file().isFile()) return;
+        if (!force && sig.equals(sleepSignature) && SleepScreen.file(this).isFile()) return;
         sleepSignature = sig;
         final String caption = detail;
         io.execute(() -> {
@@ -2086,7 +2086,9 @@ public class MainActivity extends Activity {
             boolean ok = SleepScreen.writeBook(this, size, b, real, caption);
             if (ok) store.setSleepFileMode("book");
             ui.post(() -> {
-                if (!ok && sig.equals(sleepSignature)) sleepSignature = "";
+                // A picture Boox did not take (panel off) is offered again at the next update.
+                boolean pending = ok && OnyxSleep.present(this) && !OnyxSleep.apply(this, SleepScreen.file(this));
+                if ((!ok || pending) && sig.equals(sleepSignature)) sleepSignature = "";
                 if ("sleep".equals(sub)) render();
             });
         });
@@ -2100,6 +2102,7 @@ public class MainActivity extends Activity {
             boolean ok = SleepScreen.writeImage(this, size, pic, fill);
             if (ok) store.rememberSleepImage(pic, fill, size);
             ui.post(() -> {
+                if (ok) OnyxSleep.apply(this, SleepScreen.file(this));
                 if (picked) toast(getString(ok ? R.string.launcher_sleep_picture_updated : R.string.launcher_picture_read_error));
                 if (ok && !size.key().equals(SleepScreen.panel(this).key())) updateSleepPicture(false);
                 if ("sleep".equals(sub)) render();
@@ -2112,7 +2115,7 @@ public class MainActivity extends Activity {
     /** Thumbnail grid of the pictures on the tablet. The selected one gets a dark frame. */
     void pictureGrid(LinearLayout body, String selected, FilePick pick) {
         body.addView(ink.heading(getString(R.string.launcher_choose_a_picture)), ink.m(-1, -2, 0, 24, 0, 0));
-        List<File> pics = SleepScreen.pictures();
+        List<File> pics = SleepScreen.pictures(this);
         if (pics.isEmpty()) {
             body.addView(note(getString(R.string.launcher_no_pictures_found), getString(R.string.launcher_empty_pictures_hint), null));
             return;

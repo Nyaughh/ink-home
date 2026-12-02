@@ -50,7 +50,7 @@ A calm, reading-first home screen for e-ink Android tablets.
   speaker even when none is fitted, Ink Home requires a separate speaker
   capability or a connected output such as headphones. This can hide the
   built-in volume control on some speaker-equipped Boox devices.
-- **Sleep screen and wallpaper**: generate a panel-sized picture from your current book or an image. Choose it in your device’s screensaver settings. Boox copies the image, so select it again after changing the artwork. Home can also show a faded wallpaper.
+- **Sleep screen and wallpaper**: generate a panel-sized picture from your current book or an image. On Boox, Ink Home sets it as the sleep screen itself and updates it as you read. On other devices, choose it in your screensaver settings. Home can also show a faded wallpaper.
 - **Updates**: checks this repository's releases and installs new versions
   after asking.
 

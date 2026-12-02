@@ -35,7 +35,7 @@ final class SleepSettingsScreen implements Screen {
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
             iv.setPadding(1, 1, 1, 1);
             iv.setBackgroundColor(0xFF9A9A9A);
-            File f = SleepScreen.file();
+            File f = SleepScreen.file(host);
             boolean ready = f.exists() && mode.equals(host.store.sleepFileMode());
             SleepSize size = SleepScreen.panel(host);
             float ratio = Math.min(114f / size.width, 154f / size.height);
@@ -46,11 +46,11 @@ final class SleepSettingsScreen implements Screen {
                 host.ui.post(() -> { if (bm != null) iv.setImageBitmap(bm); });
             });
             prev.addView(iv, new LinearLayout.LayoutParams(host.ink.dp(width), host.ink.dp(height)));
+            // Boox takes the picture from Ink Home; other firmware leaves the choice to the user.
+            boolean boox = OnyxSleep.present(host);
             LinearLayout how = host.ink.col();
             how.setPadding(host.ink.dp(18), 0, 0, 0);
-            how.addView(host.ink.medium(ready ? host.getString(R.string.stats_ui_picture_ready) : mode.equals("custom") ? host.getString(R.string.stats_ui_pick_a_picture_below) : host.getString(R.string.stats_ui_making_picture), 16));
-            // Boox copies the picture when it's set, so Ink Home can't apply or refresh it itself.
-            boolean boox = host.findApp(MainActivity.BOOX_HOME) != null;
+            how.addView(host.ink.medium(ready ? host.getString(boox ? R.string.stats_ui_sleep_screen_set : R.string.stats_ui_picture_ready) : mode.equals("custom") ? host.getString(R.string.stats_ui_pick_a_picture_below) : host.getString(R.string.stats_ui_making_picture), 16));
             String instructions = boox
                     ? host.getString(R.string.stats_ui_sleep_instructions_boox)
                     : host.getString(R.string.stats_ui_sleep_instructions_generic);

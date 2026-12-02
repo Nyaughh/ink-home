@@ -438,7 +438,8 @@
     <string name="stats_ui_goal_met">Goal met</string>
     <string name="stats_ui_goal_minutes">Goal %1$d min</string>
     <string name="stats_ui_goal_remaining">%1$d min to go</string>
-    <string name="stats_ui_sleep_instructions_boox">In Boox Storage, open Pictures › Ink Home, long-press “Ink Home sleep” and choose Set as screensaver. Boox keeps a copy, so set it again after each update.</string>
+    <string name="stats_ui_sleep_instructions_boox">Ink Home sets this as your Boox sleep screen and updates it as you read. It replaces the pictures chosen in Boox’s own screensaver settings.</string>
+    <string name="stats_ui_sleep_screen_set">Sleep screen set</string>
     <string name="stats_ui_in_progress">In progress</string>
     <string name="stats_ui_sleep_screen_description">Ink Home can make your sleep screen the book you\'re reading, or any picture on the tablet.</string>
     <string name="stats_ui_loading_reading_time">Loading reading time…</string>

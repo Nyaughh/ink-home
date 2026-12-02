@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- On Boox, the sleep screen picture is set automatically and follows your reading progress. There is no longer a step in Boox Storage. The picture now lives directly in Pictures.
+
 ## 2.0.0 (2026-11-28)
 
 - Settings adds custom bindings for hardware keys, reader tap zones and swipes. Existing page controls keep their defaults on upgrade.

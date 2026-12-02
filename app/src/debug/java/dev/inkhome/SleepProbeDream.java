@@ -22,7 +22,7 @@ public final class SleepProbeDream extends DreamService {
         setContentView(view);
         SleepSize size = SleepScreen.panel(this);
         new Thread(() -> {
-            Bitmap image = SleepScreen.preview(SleepScreen.file(), size.width, size.height);
+            Bitmap image = SleepScreen.preview(SleepScreen.file(this), size.width, size.height);
             getMainExecutor().execute(() -> {
                 if (current != view) return;
                 if (image != null) {
