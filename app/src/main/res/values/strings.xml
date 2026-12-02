@@ -260,6 +260,8 @@
     <string name="settings_ui_space_free">%1$s free</string>
     <string name="settings_ui_selected_category">"●  %1$s"</string>
     <string name="settings_ui_appearance">Appearance</string>
+    <string name="settings_ui_pictures">Wallpaper &amp; sleep screen</string>
+    <string name="settings_ui_pictures_summary">Sleep screen: %1$s · Wallpaper: %2$s</string>
     <string name="settings_ui_display_refresh">Display &amp; refresh</string>
     <string name="settings_ui_reading">Reading</string>
     <string name="settings_ui_library">Library</string>

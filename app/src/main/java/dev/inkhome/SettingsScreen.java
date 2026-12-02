@@ -12,7 +12,7 @@ import java.util.Arrays;
 
 final class SettingsScreen implements Screen {
     // Saved navigation state uses these route keys across locale changes.
-    static final String GRID = "Home grid", HOME = "Home", APPEARANCE = "Appearance", DISPLAY = "Display & refresh", READING = "Reading",
+    static final String GRID = "Home grid", HOME = "Home", APPEARANCE = "Appearance", PICTURES = "Wallpaper & sleep screen", DISPLAY = "Display & refresh", READING = "Reading",
             LIBRARY = "Library", SHELL = "System shell", CONTROLS = "Controls", DEVICE = "Device",
             ABOUT = "Updates & about", SETUP = "Set up Ink Home", LICENCES = "Font licences", DOT = "Ink dot", BOOX = "Boox apps";
 
@@ -21,6 +21,7 @@ final class SettingsScreen implements Screen {
             case GRID: return host.getString(R.string.home_grid_title);
             case HOME: return host.getString(R.string.launcher_home);
             case APPEARANCE: return host.getString(R.string.settings_ui_appearance);
+            case PICTURES: return host.getString(R.string.settings_ui_pictures);
             case DISPLAY: return host.getString(R.string.settings_ui_display_refresh);
             case READING: return host.getString(R.string.settings_ui_reading);
             case LIBRARY: return host.getString(R.string.settings_ui_library);
@@ -39,9 +40,9 @@ final class SettingsScreen implements Screen {
 
     static String parent(String sub) {
         switch (sub) {
-            case DOT: case BOOX: case "hidden": case "sleep": return SHELL;
+            case DOT: case BOOX: case "hidden": return SHELL;
+            case "sleep": case "wallpaper": return PICTURES;
             case "reading": return READING;
-            case "wallpaper": return APPEARANCE;
             case LICENCES: case SETUP: return ABOUT;
             default: return null;
         }
@@ -85,6 +86,7 @@ final class SettingsScreen implements Screen {
             category(host, g, APPEARANCE,
                     host.getString(R.string.settings_ui_appearance_summary, Math.round(host.store.textScale() * 100),
                     Math.round(host.store.uiScale() * 100)));
+            category(host, g, PICTURES, host.getString(R.string.settings_ui_pictures_summary, sleepValue(host), wallpaperValue(host)));
             category(host, g, HOME, host.getString(R.string.home_settings_summary));
             category(host, g, GRID, host.getString(R.string.home_grid_summary));
             category(host, g, DISPLAY, host.getString(R.string.settings_ui_display_summary, SetupScreen.displayName(host),
@@ -102,6 +104,10 @@ final class SettingsScreen implements Screen {
         } else switch (category) {
             case GRID: grid(host, g); break;
             case APPEARANCE: appearance(host, g); break;
+            case PICTURES:
+                g.add(host.getString(R.string.settings_ui_sleep_screen), sleepValue(host), () -> open(host, "sleep"));
+                g.add(host.getString(R.string.settings_ui_wallpaper), wallpaperValue(host), () -> open(host, "wallpaper"));
+                break;
             case DISPLAY: display(host, g); break;
             case READING: reading(host, g); break;
             case LIBRARY: library(host, g); break;
@@ -137,6 +143,17 @@ final class SettingsScreen implements Screen {
         String title = categoryTitle(host, name);
         g.add(active ? host.getString(R.string.settings_ui_selected_category, title) : title, summary, () -> open(host, name));
         if (active) g.views.get(g.views.size() - 1).setSelected(true);
+    }
+
+    private static String sleepValue(MainActivity host) {
+        String mode = host.store.sleepMode();
+        return host.getString(mode.equals("book") ? R.string.settings_ui_current_book
+                : mode.equals("custom") ? R.string.settings_ui_your_picture : R.string.settings_ui_off);
+    }
+
+    private static String wallpaperValue(MainActivity host) {
+        return host.store.wallpaper().isEmpty() ? host.getString(R.string.settings_ui_none)
+                : new File(host.store.wallpaper()).getName();
     }
 
     private static String bookCount(MainActivity host) {
@@ -206,8 +223,6 @@ final class SettingsScreen implements Screen {
                 host.recreate();
             }));
         }
-        g.add(host.getString(R.string.settings_ui_wallpaper), host.store.wallpaper().isEmpty()
-                ? host.getString(R.string.settings_ui_none) : new File(host.store.wallpaper()).getName(), () -> open(host, "wallpaper"));
     }
 
     private void display(MainActivity host, MainActivity.Rows g) {
@@ -290,10 +305,6 @@ final class SettingsScreen implements Screen {
             host.applySystemBar();
             host.render();
         });
-        String mode = host.store.sleepMode();
-        g.add(host.getString(R.string.settings_ui_sleep_screen), mode.equals("book")
-                ? host.getString(R.string.settings_ui_current_book)
-                : mode.equals("custom") ? host.getString(R.string.settings_ui_your_picture) : host.getString(R.string.settings_ui_off), () -> open(host, "sleep"));
         g.add(host.getString(R.string.settings_ui_notification_access),
                 host.getString(SetupScreen.notificationsAllowed(host)
                 ? R.string.settings_ui_allowed
