@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.0 (2026-12-02)
+
+- New installs start with Bento, a two-page Home: your book, two apps, clock, this week, up next, calendar, reading time and a photo on page 1; habits, a reading streak, an app and photos on page 2. Your current Home isn't changed.
+- Presets lists Bento (default) first and the original Reading layout second.
+- The website is now plain black on white, and its layout creator opens on the same Bento layout.
+
 ## 2.5.0 (2026-12-03)
 
 - Layout presets: the editor's Presets button offers the reading layout, Bento and Bento, two pages, imports a layout file from Documents/Ink Home/Layouts or Download, and exports your Home as a file. Exports leave out habit history, photo locations, chosen apps and Android widgets.

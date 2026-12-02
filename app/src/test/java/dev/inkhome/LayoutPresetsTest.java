@@ -18,7 +18,7 @@ public class LayoutPresetsTest {
     }
 
     @Test public void builtInLayoutsLoadWithNothingSkipped() throws Exception {
-        for (String name : new String[]{"bento.json", "bento-two-pages.json"}) {
+        for (String name : new String[]{"bento-two-pages.json"}) {
             LayoutPresets.Preset preset = LayoutPresets.parse(asset(name));
             assertTrue(name + " skipped " + preset.skipped, preset.skipped.isEmpty());
             assertFalse(preset.name.isEmpty());
@@ -26,8 +26,9 @@ public class LayoutPresetsTest {
                 assertTrue(name + " " + item.type, preset.layout.fits(item, item.x, item.y, item.w, item.h));
         }
         LayoutPresets.Preset two = LayoutPresets.parse(asset("bento-two-pages.json"));
+        assertEquals("Bento", two.name);
         assertEquals(2, two.layout.pages);
-        assertEquals(7, two.layout.on(0).size());
+        assertEquals(9, two.layout.on(0).size());
         assertEquals(6, two.layout.on(1).size());
         assertEquals("small", two.look.get("gap"));
     }

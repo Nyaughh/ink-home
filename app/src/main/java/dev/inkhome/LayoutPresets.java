@@ -120,6 +120,41 @@ final class LayoutPresets {
         return preset;
     }
 
+    /** The app's default layout, the first built-in preset. */
+    static final String DEFAULT_FILE = "bento-two-pages.json";
+
+    /** Built-in presets from assets/layouts, the default first. Unreadable ones are skipped. */
+    static List<Preset> builtIn(android.content.Context c) {
+        List<Preset> out = new ArrayList<>();
+        try {
+            String[] files = c.getAssets().list("layouts");
+            if (files == null) return out;
+            Arrays.sort(files, (a, b) -> a.equals(DEFAULT_FILE) ? -1 : b.equals(DEFAULT_FILE) ? 1 : a.compareTo(b));
+            for (String file : files) {
+                try (java.io.InputStream in = c.getAssets().open("layouts/" + file)) {
+                    // InputStream.readAllBytes needs Android 13; read by hand for Android 11.
+                    java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+                    byte[] chunk = new byte[8192];
+                    for (int n; (n = in.read(chunk)) > 0; ) bytes.write(chunk, 0, n);
+                    out.add(parse(bytes.toString("UTF-8")));
+                } catch (Exception broken) {
+                    android.util.Log.w("LayoutPresets", "Built-in layout " + file + " is invalid", broken);
+                }
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    /** The default layout for a fresh install, or null when it cannot be read. */
+    static Preset defaultPreset(android.content.Context c) {
+        try {
+            List<Preset> all = builtIn(c);
+            return all.isEmpty() ? null : all.get(0);
+        } catch (Throwable unavailable) {
+            return null;
+        }
+    }
+
     /** The current look, in the file's terms. */
     static Map<String, String> look(Store store) {
         Map<String, String> look = new LinkedHashMap<>();

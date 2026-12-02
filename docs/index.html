@@ -5,21 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ink Home · The home screen built for reading</title>
 <meta name="description" content="A calm, reading-first home screen for e-ink Android tablets.">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
+  @font-face { font-family: "Folio Sans"; src: url("fonts/FolioSans.ttf") format("truetype"); font-weight: 200 900; font-display: swap; }
   :root {
     --bg: #ffffff; --fg: #0a0a0a; --muted: #666666; --faint: #8f8f8f;
     --line: #eaeaea; --line-strong: #d4d4d4; --subtle: #fafafa; --card: #ffffff;
     --code: #f6f6f6; --grid: rgba(0,0,0,.045); --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
     --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #0a0a0a; --fg: #ededed; --muted: #a1a1a1; --faint: #737373; --line: #232323; --line-strong: #333;
-            --subtle: #111111; --card: #0f0f0f; --code: #141414; --grid: rgba(255,255,255,.05); --shadow: 0 0 0 1px rgba(255,255,255,.02), 0 8px 30px rgba(0,0,0,.6); }
   }
   * { box-sizing: border-box; }
   html { background: var(--bg); scroll-behavior: smooth; }
@@ -32,15 +29,15 @@
   nav { position: sticky; top: 0; z-index: 20; backdrop-filter: saturate(180%) blur(12px); background: color-mix(in srgb, var(--bg) 78%, transparent); border-bottom: 1px solid var(--line); }
   nav .wrap { display: flex; align-items: center; height: 64px; gap: 28px; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -.02em; text-decoration: none; font-size: 17px; }
-  .mark { width: 22px; height: 22px; border: 2px solid var(--fg); border-radius: 5px; position: relative; }
-  .mark::after { content: ""; position: absolute; left: 4px; right: 4px; top: 4px; height: 6px; background: var(--fg); border-radius: 1px; }
+  .mark { width: 22px; height: 22px; border: 2px solid var(--fg); border-radius: 0; position: relative; }
+  .mark::after { content: ""; position: absolute; left: 4px; right: 4px; top: 4px; height: 6px; background: var(--fg); border-radius: 0; }
   nav .links { display: flex; gap: 22px; font-size: 14px; color: var(--muted); }
   nav .links a { text-decoration: none; transition: color .15s; }
   nav .links a:hover { color: var(--fg); }
   nav .spacer { flex: 1; }
 
   /* ---- buttons */
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 6px; font: 500 14px var(--sans);
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 0; font: 500 14px var(--sans);
          text-decoration: none; border: 1px solid var(--fg); background: var(--fg); color: var(--bg); transition: opacity .15s, background .15s, border-color .15s; white-space: nowrap; }
   .btn:hover { opacity: .86; }
   .btn.secondary { background: var(--bg); color: var(--fg); border-color: var(--line-strong); }
@@ -50,24 +47,19 @@
 
   /* ---- hero */
   .hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
-  .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none;
-    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size: 56px 56px; mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 40%, transparent 100%); }
   .hero .wrap { position: relative; display: grid; grid-template-columns: 1.15fr .85fr; gap: 64px; align-items: center; padding-top: 88px; padding-bottom: 96px; }
-  .pill { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 6px; border: 1px solid var(--line-strong); border-radius: 999px;
+  .pill { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 6px; border: 1px solid var(--line-strong); border-radius: 0;
           font-size: 13px; color: var(--muted); text-decoration: none; background: var(--card); transition: border-color .15s; }
   .pill:hover { border-color: var(--fg); color: var(--fg); }
-  .pill b { font: 500 11.5px var(--mono); color: var(--bg); background: var(--fg); border-radius: 999px; padding: 2px 8px; }
-  h1 { font-size: clamp(44px, 6.4vw, 76px); line-height: 1; letter-spacing: -.05em; font-weight: 700; margin: 22px 0 22px;
-       background: linear-gradient(180deg, var(--fg) 30%, color-mix(in srgb, var(--fg) 55%, transparent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .pill b { font: 500 11.5px var(--mono); color: var(--bg); background: var(--fg); border-radius: 0; padding: 2px 8px; }
+  h1 { font-size: clamp(44px, 6.4vw, 76px); line-height: 1; letter-spacing: -.05em; font-weight: 700; margin: 22px 0 22px; }
   .lede { font-size: 19px; line-height: 1.55; color: var(--muted); max-width: 34ch; margin: 0 0 32px; letter-spacing: -.01em; }
   .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
   .fine { margin-top: 18px; font: 12.5px var(--mono); color: var(--faint); }
 
   .frame { position: relative; justify-self: center; width: min(100%, 360px); }
-  .frame::after { content: ""; position: absolute; inset: -40px; z-index: -1; background: radial-gradient(closest-side, color-mix(in srgb, var(--fg) 8%, transparent), transparent); }
-  .device { background: #111; border-radius: 26px; padding: 16px 13px 32px; box-shadow: var(--shadow); border: 1px solid var(--line-strong); }
-  .device img { display: block; width: 100%; height: auto; border-radius: 2px; background: #fff; }
+  .device { background: #111; border-radius: 0; padding: 16px 13px 32px; box-shadow: var(--shadow); border: 1px solid var(--line-strong); }
+  .device img { display: block; width: 100%; height: auto; border-radius: 0; background: #fff; }
 
   /* ---- sections */
   section { border-bottom: 1px solid var(--line); }
@@ -76,7 +68,7 @@
   h2 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.08; letter-spacing: -.04em; font-weight: 650; margin: 0 0 16px; max-width: 18ch; }
   .sub { color: var(--muted); font-size: 17px; max-width: 54ch; margin: 0 0 48px; }
 
-  .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--line); grid-gap: 1px; }
+  .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 0; overflow: hidden; background: var(--line); grid-gap: 1px; }
   .tile { background: var(--card); padding: 28px; min-height: 196px; display: flex; flex-direction: column; transition: background .2s; }
   .tile:hover { background: var(--subtle); }
   .tile .n { font: 12px var(--mono); color: var(--faint); margin-bottom: auto; }
@@ -85,27 +77,26 @@
   .span2 { grid-column: span 2; } .span3 { grid-column: span 3; } .span4 { grid-column: span 4; }
 
   .split { display: grid; grid-template-columns: .9fr 1.1fr; gap: 64px; align-items: center; }
-  .shot { border: 1px solid var(--line); border-radius: 14px; padding: 28px; background: var(--subtle); display: flex; justify-content: center; }
+  .shot { border: 1px solid var(--line); border-radius: 0; padding: 28px; background: var(--subtle); display: flex; justify-content: center; }
   .shot .device { width: min(100%, 300px); }
   .checks { list-style: none; padding: 0; margin: 0 0 32px; display: grid; gap: 12px; }
   .checks li { display: flex; gap: 12px; color: var(--muted); font-size: 15.5px; }
-  .checks li::before { content: ""; flex: 0 0 18px; height: 18px; margin-top: 3px; border-radius: 50%; border: 1px solid var(--line-strong);
-                       background: radial-gradient(circle, var(--fg) 3px, transparent 3.5px); }
+  .checks li::before { content: ""; flex: 0 0 7px; height: 7px; margin-top: 10px; background: var(--fg); }
   .checks b { color: var(--fg); font-weight: 600; }
 
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px; }
-  .step { border: 1px solid var(--line); border-radius: 12px; padding: 22px; background: var(--card); }
-  .step i { font: normal 500 12px var(--mono); display: inline-flex; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-strong); align-items: center; justify-content: center; margin-bottom: 16px; }
+  .step { border: 1px solid var(--line); border-radius: 0; padding: 22px; background: var(--card); }
+  .step i { font: normal 500 12px var(--mono); display: inline-flex; width: 24px; height: 24px; border-radius: 0; border: 1px solid var(--line-strong); align-items: center; justify-content: center; margin-bottom: 16px; }
   .step p { margin: 0; color: var(--muted); font-size: 14.5px; }
   .step b { color: var(--fg); }
-  .code { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--code); }
+  .code { border: 1px solid var(--line); border-radius: 0; overflow: hidden; background: var(--code); }
   .code header { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 16px; height: 44px; border-bottom: 1px solid var(--line); font: 12.5px var(--mono); color: var(--faint); }
   .code pre { margin: 0; padding: 18px 20px; overflow-x: auto; line-height: 1.75; }
   .code pre .c { color: var(--faint); }
   .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   /* Grid children may shrink below their content, so long code lines scroll instead of widening the page. */
   .twocol > *, .steps > *, .split > *, .hero .wrap > *, .bento > * { min-width: 0; }
-  .panel { border: 1px solid var(--line); border-radius: 12px; padding: 28px; background: var(--card); }
+  .panel { border: 1px solid var(--line); border-radius: 0; padding: 28px; background: var(--card); }
   .panel h3 { margin: 0 0 10px; font-size: 18px; letter-spacing: -.02em; }
   .panel p { color: var(--muted); font-size: 14.5px; margin: 0 0 12px; }
   .panel .code { margin-top: 16px; }
@@ -129,6 +120,19 @@
     section .wrap { padding-top: 64px; padding-bottom: 64px; }
   }
   @media (max-width: 560px) { .bento { grid-template-columns: 1fr; } .wide { grid-column: span 1; } }
+
+  /* ---- Ink: white paper, black ink, ruled lines. No gradients, glows, shadows or blur. */
+  :root { --bg: #fff; --fg: #000; --muted: #3d3d3d; --faint: #6b6b6b; --line: #000; --line-strong: #000; --subtle: #fff; --card: #fff;
+          --code: #fff; --grid: transparent; --ring: transparent; --shadow: none; --bezel: #1a1a1a;
+          --sans: "Folio Sans", "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
+          --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+          --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace; }
+  h1, h2, h3, .intro h1 { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em; color: var(--fg); background: none; -webkit-text-fill-color: currentColor; }
+  nav { backdrop-filter: none; background: var(--bg); border-bottom: 2px solid var(--fg); }
+  footer { border-top: 2px solid var(--fg); }
+  .rise { animation: none; }
+  .eyebrow { letter-spacing: .08em; color: var(--fg); }
+  ::selection { background: #000; color: #fff; }
 </style>
 </head>
 <body>
@@ -149,7 +153,7 @@
 <header class="hero">
   <div class="wrap">
     <div>
-      <a class="pill rise d1" href="/layouts"><b>2.5</b> Layout presets, pages and a web creator <span aria-hidden="true">→</span></a>
+      <a class="pill rise d1" href="/layouts"><b>2.6</b> A two-page Bento Home, out of the box <span aria-hidden="true">→</span></a>
       <h1 class="rise d2">The home screen built for reading.</h1>
       <p class="lede rise d3">Ink Home puts your current book, your shelves and today's reading on one calm screen, made for e-ink Android tablets.</p>
       <div class="ctas rise d4">
@@ -160,7 +164,7 @@
       <p class="fine rise d5">Android 11+ · No accounts, tracking or ads · Open source</p>
     </div>
     <div class="frame rise d5">
-      <div class="device"><img src="shots/bento-c69.png" alt="Ink Home in the Bento layout: current book, favourite apps, clock, this week's reading, up next, calendar and battery" width="758" height="1024"></div>
+      <div class="device"><img src="shots/bento-c69.png" alt="Ink Home in the Bento layout: current book, two apps, clock, this week's reading, up next, calendar, reading time and a photo" width="758" height="1024"></div>
     </div>
   </div>
 </header>
@@ -185,14 +189,14 @@
 
 <section id="layouts">
   <div class="wrap split">
-    <div class="shot"><div class="device"><img src="shots/habits-c69.png" alt="A second Home page with a habit ring, a habit grid, a reading streak, app icons and a photo" width="758" height="1024" loading="lazy"></div></div>
+    <div class="shot"><div class="device"><img src="shots/habits-c69.png" alt="The second Home page: a habit ring, a habit grid, a reading streak, a photo, an app and a large photo" width="758" height="1024" loading="lazy"></div></div>
     <div>
       <div class="eyebrow">Layouts</div>
       <h2>Arrange Home on the tablet, or in your browser.</h2>
       <p class="sub" style="margin-bottom:28px">Hold an empty spot on Home to edit. Drag widgets, pull a corner to resize, add pages. Or build the whole thing on the web and import it.</p>
       <ul class="checks">
         <li><span><b>Visual creator.</b> A true-to-size C69 screen with every widget, drawn the way the app draws it.</span></li>
-        <li><span><b>Presets.</b> Reading, Bento and Bento, two pages, built in. Import any layout file from Documents or Download.</span></li>
+        <li><span><b>Presets.</b> Bento (two pages, the default) and Reading, built in. Import any layout file from Documents or Download.</span></li>
         <li><span><b>Shareable.</b> Export your Home as a small JSON file. Habit history, photos and app choices stay on your tablet.</span></li>
       </ul>
       <a class="btn" href="/layouts">Open the layout creator →</a>

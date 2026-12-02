@@ -250,38 +250,26 @@ final class HomeEditor {
     private void presets() {
         List<String> labels = new ArrayList<>();
         List<Runnable> picks = new ArrayList<>();
-        labels.add(label(R.string.editor_preset_reading));
-        picks.add(() -> reset(HomeLayout.preset(host), null, false));
-        for (LayoutPresets.Preset preset : builtIn()) {
-            labels.add(preset.name);
+        // The default (Bento, two pages) first, then the original reading layout, then any others.
+        List<LayoutPresets.Preset> builtIn = LayoutPresets.builtIn(host);
+        for (int i = 0; i < builtIn.size(); i++) {
+            LayoutPresets.Preset preset = builtIn.get(i);
+            labels.add(i == 0 ? label(R.string.editor_preset_default, preset.name) : preset.name);
             picks.add(() -> reset(preset.layout, preset.look, true));
+            if (i == 0) {
+                labels.add(label(R.string.editor_preset_reading));
+                picks.add(() -> reset(HomeLayout.preset(host), null, false));
+            }
+        }
+        if (builtIn.isEmpty()) {
+            labels.add(label(R.string.editor_preset_reading));
+            picks.add(() -> reset(HomeLayout.preset(host), null, false));
         }
         labels.add(label(R.string.editor_import));
         picks.add(this::importLayout);
         labels.add(label(R.string.editor_export));
         picks.add(this::exportLayout);
         host.choose(label(R.string.editor_presets_title), labels.toArray(new String[0]), -1, i -> picks.get(i).run());
-    }
-
-    private List<LayoutPresets.Preset> builtIn() {
-        List<LayoutPresets.Preset> out = new ArrayList<>();
-        try {
-            String[] files = host.getAssets().list("layouts");
-            if (files == null) return out;
-            java.util.Arrays.sort(files);
-            for (String file : files) {
-                try (java.io.InputStream in = host.getAssets().open("layouts/" + file)) {
-                    // InputStream.readAllBytes needs Android 13; read by hand for Android 11.
-                    java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
-                    byte[] chunk = new byte[8192];
-                    for (int n; (n = in.read(chunk)) > 0; ) bytes.write(chunk, 0, n);
-                    out.add(LayoutPresets.parse(bytes.toString("UTF-8")));
-                } catch (Exception broken) {
-                    android.util.Log.w("HomeEditor", "Built-in layout " + file + " is invalid", broken);
-                }
-            }
-        } catch (java.io.IOException ignored) { }
-        return out;
     }
 
     /** Where exported layouts go, and the first place imports look. */

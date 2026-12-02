@@ -13,6 +13,7 @@
     <string name="editor_columns">Width</string>
     <string name="editor_rows">Height</string>
     <string name="editor_preset_reading">Reading: book, up next and apps</string>
+    <string name="editor_preset_default">%1$s (default)</string>
     <string name="editor_presets">Presets</string>
     <string name="editor_presets_title">Choose a layout</string>
     <string name="editor_import">Import from file…</string>

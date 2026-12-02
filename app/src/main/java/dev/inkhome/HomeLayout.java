@@ -473,6 +473,15 @@ final class HomeLayout {
                 return preset(host);
             }
         }
+        // A fresh install (nothing saved, nothing from older versions) starts on the default preset.
+        if (!HomeSections.hasLegacyData(prefs) && !prefs.contains("homeLayout")) {
+            LayoutPresets.Preset fresh = LayoutPresets.defaultPreset(host);
+            if (fresh != null) {
+                LayoutPresets.applyLook(host.store, fresh.look);
+                fresh.layout.save(host);
+                return fresh.layout;
+            }
+        }
         HomeSections sections = HomeSections.loadLegacy(prefs);
         HomeLayout layout = sections.isDefault()
                 ? readingPreset(host, prefs.getString("homeLayout", "cover"))

@@ -1,23 +1,25 @@
 {
   "inkHomeLayout": 1,
-  "name": "Bento, two pages",
+  "name": "Bento",
   "grid": { "columns": 4, "rows": 16, "pages": 2 },
   "look": { "gap": "small", "borders": true, "pageBar": "dots", "pageBarTop": false },
   "widgets": [
     { "type": "current",  "style": "cover",     "page": 1, "x": 0, "y": 0,  "w": 3, "h": 6 },
-    { "type": "apps",     "style": "column",    "page": 1, "x": 3, "y": 0,  "w": 1, "h": 6 },
+    { "type": "app",      "style": "icon",      "page": 1, "x": 3, "y": 0,  "w": 1, "h": 3 },
+    { "type": "app",      "style": "icon",      "page": 1, "x": 3, "y": 3,  "w": 1, "h": 3 },
     { "type": "clock",    "style": "time only", "page": 1, "x": 0, "y": 6,  "w": 2, "h": 3 },
     { "type": "month",    "style": "week",      "page": 1, "x": 2, "y": 6,  "w": 2, "h": 3 },
-    { "type": "next",     "style": "covers",    "page": 1, "x": 0, "y": 9,  "w": 2, "h": 7 },
-    { "type": "calendar", "style": "default",   "page": 1, "x": 2, "y": 9,  "w": 2, "h": 4 },
+    { "type": "next",     "style": "list",      "page": 1, "x": 0, "y": 9,  "w": 2, "h": 7 },
+    { "type": "calendar", "style": "default",   "page": 1, "x": 2, "y": 9,  "w": 1, "h": 4 },
+    { "type": "today",    "style": "default",   "page": 1, "x": 3, "y": 9,  "w": 1, "h": 4 },
     { "type": "photo",    "style": "fill",      "page": 1, "x": 2, "y": 13, "w": 2, "h": 3 },
 
     { "type": "habit",    "style": "ring",      "page": 2, "x": 0, "y": 0,  "w": 4, "h": 3,
       "options": { "name": "Clean diet", "target": "30" } },
     { "type": "habit",    "style": "grid",      "page": 2, "x": 0, "y": 3,  "w": 2, "h": 6,
-      "options": { "name": "Study" } },
+      "options": { "name": "Work" } },
     { "type": "streak",   "style": "default",   "page": 2, "x": 2, "y": 3,  "w": 2, "h": 3 },
-    { "type": "app",      "style": "icon",      "page": 2, "x": 2, "y": 6,  "w": 1, "h": 3 },
+    { "type": "photo",    "style": "fill",      "page": 2, "x": 2, "y": 6,  "w": 1, "h": 3 },
     { "type": "app",      "style": "icon",      "page": 2, "x": 3, "y": 6,  "w": 1, "h": 3 },
     { "type": "photo",    "style": "fill",      "page": 2, "x": 0, "y": 9,  "w": 4, "h": 7 }
   ]
