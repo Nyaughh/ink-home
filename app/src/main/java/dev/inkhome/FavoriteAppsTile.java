@@ -69,10 +69,15 @@ final class FavoriteAppsTile extends HomeTiles {
         int iconRoom = remaining - labelHeight - gap;
         boolean stackedNames = !vertical && cellWidth >= ink.dp(54) && iconRoom >= ink.dp(16);
         if (icons && stackedNames) size = Math.min(size, iconRoom);
-        boolean inline = vertical || !stackedNames && icons && rowBudget >= labelHeight
-                && cellWidth >= ink.dp(72);
+        // A narrow column has no room for names beside icons: show larger icons alone instead.
+        boolean iconsOnly = icons && vertical && cellWidth < ink.dp(140);
+        if (iconsOnly) {
+            size = Math.max(size, Math.min(ink.dp(72), Math.min(cellWidth * 3 / 5, rowBudget * 3 / 4)));
+        }
+        boolean inline = !iconsOnly && (vertical || !stackedNames && icons && rowBudget >= labelHeight
+                && cellWidth >= ink.dp(72));
         if (inline && !vertical) size = Math.min(size, cellWidth - ink.dp(48) - gap);
-        boolean names = !icons || stackedNames || inline && cellWidth >= size + ink.dp(48) && rowBudget >= labelHeight;
+        boolean names = !iconsOnly && (!icons || stackedNames || inline && cellWidth >= size + ink.dp(48) && rowBudget >= labelHeight);
         int rowHeight = inline ? Math.max(icons ? size : 0, names ? labelHeight : 0)
                 : (icons ? size : 0) + (names ? labelHeight : 0) + (icons && names ? gap : 0);
         rowHeight = Math.max(1, Math.min(rowBudget, Math.max(ink.dp(48), rowHeight + ink.dp(2))));
@@ -98,7 +103,8 @@ final class FavoriteAppsTile extends HomeTiles {
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
                     if (names && inline) lp.setMarginEnd(gap);
                     if (names && !inline) lp.bottomMargin = gap;
-                    cell.addView(a.appIcon(app, compact ? 28 : 40), lp);
+                    int iconDp = Math.round(size / a.getResources().getDisplayMetrics().density);
+                    cell.addView(a.appIcon(app, Math.max(compact ? 28 : 40, iconDp)), lp);
                 }
                 if (names) {
                     TextView name = label(a.displayLabel(app), TypeScale.APP_NAME, 1);

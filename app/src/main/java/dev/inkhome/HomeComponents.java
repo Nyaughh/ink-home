@@ -11,7 +11,7 @@ final class HomeComponents {
     private static final List<HomeComponent> ALL = Collections.unmodifiableList(Arrays.asList(
             CurrentBookTile.COMPONENT, NextBooksTile.COMPONENT, FavoriteAppsTile.COMPONENT,
             ClockTile.COMPONENT, CalendarTile.COMPONENT, ReadingGoalTile.COMPONENT,
-            CalendarTile.READING_MONTH, BatteryTile.COMPONENT, new AndroidWidgetTile()));
+            CalendarTile.READING_MONTH, BatteryTile.COMPONENT, PhotoTile.COMPONENT, new AndroidWidgetTile()));
 
     static List<HomeComponent> all() { return ALL; }
     static HomeComponent get(String id) {

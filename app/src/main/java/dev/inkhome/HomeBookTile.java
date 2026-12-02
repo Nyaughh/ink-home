@@ -48,19 +48,26 @@ class HomeBookTile extends HomeTiles {
     void covers(List<Library.Book> books, int availableHeight) {
         if (books.isEmpty()) return;
         LinearLayout row = ink.row();
-        row.setGravity(Gravity.TOP);
-        tile.addView(row);
+        if (naturalHeight()) {
+            row.setGravity(Gravity.TOP);
+            tile.addView(row);
+        } else {
+            // Covers sit in the middle of whatever space the card has left.
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            tile.addView(row, new LinearLayout.LayoutParams(-1, 0, 1));
+        }
         int columns = Math.min(books.size(), Math.max(1, width / Math.max(1, ink.dp(compact ? 64 : 88))));
         int cellWidth = width / columns;
         int gap = ink.dp(compact ? 2 : 4);
         for (int i = 0; i < columns; i++) {
             Library.Book book = books.get(i);
             LinearLayout cell = ink.col();
-            cell.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            cell.setGravity(Gravity.CENTER);
             TextView title = label(book.title, TypeScale.META, 1);
             int captionHeight = measuredHeight(title, cellWidth);
             boolean caption = availableHeight >= ink.dp(36) + gap + captionHeight;
-            int coverHeight = Math.min(ink.dp(compact ? 96 : 144),
+            int cap = compact ? ink.dp(96) : naturalHeight() ? ink.dp(144) : Integer.MAX_VALUE;
+            int coverHeight = Math.min(cap,
                     Math.min(Math.round(Math.max(1, cellWidth - gap) * 10f / 7),
                             availableHeight - (caption ? captionHeight + gap : 0)));
             if (coverHeight > 0) {

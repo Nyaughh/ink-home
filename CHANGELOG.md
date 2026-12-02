@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.0 (2026-12-03)
+
+- New Photo widget: show a picture from the tablet, or a folder that changes picture daily or hourly. Fill crops it to the card and Fit shows all of it. Choose the picture in the widget's details, or tap an empty Photo on Home.
+- Widgets use their card better: the clock grows and centres, This week becomes a bar chart, the current book's cover and Up next covers grow with the card, the battery centres, and a narrow Favourites column shows larger icons without cut-off names.
+
 ## 2.2.1 (2026-12-03)
 
 - The Bento layout shows a large clock, this week's reading, a tall Up next cover, the calendar and a battery meter. It no longer shows the week twice.

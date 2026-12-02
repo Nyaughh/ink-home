@@ -26,6 +26,7 @@ final class BatteryTile extends DataTile {
             if (description.equals(tile.getContentDescription())) return;
             tile.setContentDescription(description);
             tile.removeAllViews();
+            tile.setGravity(android.view.Gravity.CENTER_VERTICAL);
             TextView percent = label(percentage, compact ? TypeScale.BODY : TypeScale.TITLE_SM, 1);
             if (textWidth(percent) > width || measuredHeight(percent) > height) {
                 percent = label(percentage, TypeScale.META, 1);

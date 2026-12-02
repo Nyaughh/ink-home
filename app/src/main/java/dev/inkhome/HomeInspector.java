@@ -123,6 +123,7 @@ final class HomeInspector extends LinearLayout {
             movement();
             sizeRow(true);
             sizeRow(false);
+            component.details(host, item, (name, value, click) -> setting(name, value, true, click), refresh);
             if (component.variants().length > 1)
                 setting(host.getString(R.string.editor_style), display(item.variant), true, () -> show("style"));
             for (Map.Entry<String,String[]> opt : component.options().entrySet()) option(opt.getKey(), opt.getValue());

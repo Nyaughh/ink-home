@@ -64,10 +64,23 @@ final class CurrentBookTile extends HomeBookTile {
             }
             boolean stock = presetHero && !borders && width >= ink.dp(cover + 132);
             if (!stock) cover = Math.min(cover, Math.round(width * 38f / ink.dp(100)));
-            View hero = a.homeBookHero(book, reading.isEmpty(), cover, !stock);
-            if (measuredHeight(hero, width) <= height) {
-                tile.addView(hero);
-                return;
+            int smallest = cover;
+            if (!stock && !naturalHeight()) {
+                // Let the cover grow with the card: nearly its full height, at most 42% of its width.
+                float density = a.getResources().getDisplayMetrics().density;
+                int byHeight = Math.round(height * .92f * .7f / density);
+                int byWidth = Math.round(width * .42f / density);
+                cover = Math.max(cover, Math.min(byHeight, byWidth));
+            }
+            while (true) {
+                View hero = a.homeBookHero(book, reading.isEmpty(), cover, !stock);
+                if (measuredHeight(hero, width) <= height) {
+                    if (!naturalHeight()) tile.setGravity(Gravity.CENTER_VERTICAL);
+                    tile.addView(hero);
+                    return;
+                }
+                if (cover <= smallest) break;
+                cover = Math.max(smallest, cover - 8);
             }
         }
         summary(book, minimal);

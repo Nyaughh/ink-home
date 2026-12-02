@@ -31,7 +31,9 @@ final class HomeTileFrame extends FrameLayout {
                 setBackground(border);
             } else setBackgroundColor(ink.PAPER);
             boolean compact = Boolean.parseBoolean(item.settings.get("compact"));
-            preferredInset = ink.folio.rule + ink.dp(compact ? 4 : 8);
+            HomeComponent component = HomeComponents.get(item.type);
+            boolean bleed = component != null && component.fullBleed();
+            preferredInset = ink.folio.rule + (bleed ? 0 : ink.dp(compact ? 4 : 8));
         } else preferredInset = 0;
     }
 

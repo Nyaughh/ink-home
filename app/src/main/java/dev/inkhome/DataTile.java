@@ -22,6 +22,19 @@ abstract class DataTile extends HomeTiles {
         return view.getMeasuredHeight();
     }
 
+    /**
+     * Enlarges a single-line value until it uses the given share of the card's width or height,
+     * whichever comes first. Never shrinks it, and stops at three times its size.
+     */
+    void grow(TextView view, float widthShare, float heightShare) {
+        view.setIncludeFontPadding(false);
+        int w = textWidth(view), h = view.getMeasuredHeight();
+        if (w <= 0 || h <= 0) return;
+        float scale = Math.min(width * widthShare / w, height * heightShare / h);
+        scale = Math.min(3f, scale);
+        if (scale > 1.05f) view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, view.getTextSize() * scale);
+    }
+
     void prependHeading(String title) {
         TextView heading = ink.oneLine(ink.text(title, TypeScale.LABEL, ink.TEXT2));
         if (measuredHeight(tile) + measuredHeight(heading) <= height) tile.addView(heading, 0);

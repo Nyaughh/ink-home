@@ -28,7 +28,10 @@ final class ClockTile extends DataTile {
             if (description.equals(tile.getContentDescription())) return;
             tile.setContentDescription(description);
             tile.removeAllViews();
+            // Sit in the middle of the card rather than at its top.
+            tile.setGravity(timeOnly ? android.view.Gravity.CENTER : android.view.Gravity.CENTER_VERTICAL);
             TextView time = fittedTime(value, timeOnly);
+            if (!naturalHeight()) grow(time, timeOnly ? .9f : .62f, timeOnly ? .8f : .5f);
             TextView date = label(day, TypeScale.META, 1);
             if (!timeOnly && textWidth(time) + ink.dp(8) + textWidth(date) <= width
                     && measuredHeight(date) <= height) {

@@ -43,6 +43,14 @@ abstract class HomeComponent {
 
     boolean squareFace() { return false; }
 
+    /** Content reaches the border with no inner padding, as a picture does. */
+    boolean fullBleed() { return false; }
+
+    interface Detail { void row(String name, String value, Runnable click); }
+
+    /** Extra rows for the editor's widget details, such as choosing a picture. */
+    void details(MainActivity host, HomeLayout.Item item, Detail add, Runnable refresh) { }
+
     /** Content bounds exclude the frame's stroke and padding. An unbounded height requests intrinsic size. */
     abstract View renderContent(MainActivity host, HomeLayout.Item item, boolean preview, int width, int height);
 

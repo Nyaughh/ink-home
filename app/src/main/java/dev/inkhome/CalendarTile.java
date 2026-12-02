@@ -44,6 +44,7 @@ final class CalendarTile extends DataTile {
                 return;
             }
             DayOfWeek first = a.store.weekStartsMonday() ? DayOfWeek.MONDAY : DayOfWeek.SUNDAY;
+            if (weekOnly && !naturalHeight() && weekBars(today, first, locale)) return;
             if ((activity || !"day".equals(item.variant))
                     && showGrid(today, month, first, locale, monthName, activity, weekOnly)) return;
             if (activity) {
@@ -108,6 +109,57 @@ final class CalendarTile extends DataTile {
             tile.addView(week(start.plusWeeks(i), monthFits ? month : null, today, activity, durations, side),
                     7 * side, side);
         }
+        return true;
+    }
+
+    /** This week as bars that fill the card: minutes per day, day letters below, total on top. */
+    private boolean weekBars(LocalDate today, DayOfWeek first, Locale locale) {
+        LocalDate start = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(first));
+        int[] minutes = new int[7];
+        int most = 0, total = 0;
+        for (int i = 0; i < 7; i++) {
+            LocalDate date = start.plusDays(i);
+            minutes[i] = date.isAfter(today) ? 0 : minutesOn(date);
+            most = Math.max(most, minutes[i]);
+            total += minutes[i];
+        }
+        int goal = a.store.dailyGoal();
+        int top = Math.max(1, Math.max(most, goal));
+        TextView heading = ink.oneLine(ink.text(a.getString(R.string.stats_ui_this_week) + " · " + Stats.hm(a, total),
+                TypeScale.LABEL, ink.TEXT2));
+        TextView sample = center("M");
+        int headingHeight = measuredHeight(heading), letterHeight = measuredHeight(sample);
+        int gap = ink.dp(4);
+        int room = height - headingHeight - letterHeight - 2 * gap;
+        int column = width / 7;
+        if (room < ink.dp(16) || column < textWidth(sample)) return false;
+        tile.setGravity(Gravity.NO_GRAVITY);
+        tile.addView(heading);
+        LinearLayout bars = ink.row();
+        bars.setBaselineAligned(false);
+        bars.setGravity(Gravity.BOTTOM);
+        LinearLayout letters = ink.row();
+        int barWidth = Math.max(ink.folio.rule * 2, Math.min(column * 11 / 20, ink.dp(28)));
+        for (int i = 0; i < 7; i++) {
+            LocalDate date = start.plusDays(i);
+            LinearLayout slot = ink.col();
+            slot.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            View bar = new View(a);
+            int h = minutes[i] == 0 ? ink.folio.rule : Math.max(ink.dp(3), room * minutes[i] / top);
+            bar.setBackgroundColor(date.isAfter(today) ? ink.LINE : ink.TEXT);
+            slot.addView(bar, barWidth, h);
+            slot.setContentDescription(a.getResources().getQuantityString(R.plurals.reader_ui_date_minutes,
+                    minutes[i], date, minutes[i]));
+            bars.addView(slot, new LinearLayout.LayoutParams(0, room, 1));
+            TextView letter = center(date.getDayOfWeek().getDisplayName(TextStyle.NARROW, locale));
+            if (date.equals(today)) {
+                letter.setTypeface(letter.getTypeface(), android.graphics.Typeface.BOLD);
+                letter.setPaintFlags(letter.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+            }
+            letters.addView(letter, new LinearLayout.LayoutParams(0, letterHeight, 1));
+        }
+        tile.addView(bars, ink.m(-1, room, 0, 4, 0, 4));
+        tile.addView(letters, new LinearLayout.LayoutParams(-1, letterHeight));
         return true;
     }
 

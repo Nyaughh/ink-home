@@ -16,6 +16,13 @@
     <string name="editor_rows">Height</string>
     <string name="editor_preset_reading">Reading: book, up next and apps</string>
     <string name="editor_preset_bento">Bento: separate cards with clock, week, calendar and battery</string>
+    <string name="home_photo">Photo</string>
+    <string name="home_photo_picture">Picture</string>
+    <string name="home_photo_choose">Tap to choose a picture</string>
+    <string name="home_photo_none">None</string>
+    <string name="home_photo_folder">%1$s · %2$d pictures</string>
+    <string name="home_photo_folders">Folders: show a different picture over time</string>
+    <string name="home_photo_change">Change picture</string>
     <string name="editor_page_of">Page %1$d of %2$d</string>
     <string name="editor_add_page">Add page</string>
     <string name="editor_remove_page">Remove page</string>
