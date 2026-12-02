@@ -15,7 +15,7 @@
     <string name="editor_columns">Width</string>
     <string name="editor_rows">Height</string>
     <string name="editor_preset_reading">Reading: book, up next and apps</string>
-    <string name="editor_preset_bento">Bento: separate cards with clock, week, calendar and month</string>
+    <string name="editor_preset_bento">Bento: separate cards with clock, week, calendar and battery</string>
     <string name="editor_page_of">Page %1$d of %2$d</string>
     <string name="editor_add_page">Add page</string>
     <string name="editor_remove_page">Remove page</string>

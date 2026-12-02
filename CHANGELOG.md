@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.1 (2026-12-03)
+
+- The Bento layout shows a large clock, this week's reading, a tall Up next cover, the calendar and a battery meter. It no longer shows the week twice.
+
 ## 2.2.0 (2026-12-03)
 
 - Home can have several pages. Swipe sideways or tap the dots to change page; page keys work too, and Home on a later page returns to the first. In the editor, a page bar switches pages and adds or removes them.
