@@ -32,7 +32,8 @@ final class FavoriteAppsTile extends HomeTiles {
         View head = sectionHead(a.getString(R.string.launcher_favorites), compact);
         head.measure(View.MeasureSpec.makeMeasureSpec(availableWidth, View.MeasureSpec.EXACTLY), 0);
         int remaining = height;
-        if (naturalHeight() || height >= head.getMeasuredHeight() + ink.dp(36)) {
+        if (naturalHeight() || height >= head.getMeasuredHeight() + ink.dp(36)
+                && roomForHeading(head.getMeasuredHeight()) && availableWidth >= ink.dp(140)) {
             tile.addView(head);
             remaining -= head.getMeasuredHeight();
         }

@@ -94,10 +94,14 @@ final class CalendarTile extends DataTile {
         int headingHeight = measuredHeight(heading);
         int titledSide = Math.min(width / 7, Math.max(0, height - line - headingHeight) / weeks);
         tile.setGravity(Gravity.CENTER);
-        if (titledSide >= minimum) {
+        boolean titled = titledSide >= minimum && roomForHeading(headingHeight);
+        if (titled) {
             side = titledSide;
             tile.addView(heading, -1, headingHeight);
         }
+        // Rows may be taller than wide so the month fills a tall card instead of floating in it.
+        int rowHeight = naturalHeight() ? side
+                : Math.max(side, Math.min(side * 2, (height - line - (titled ? headingHeight : 0)) / weeks));
         LinearLayout names = ink.row();
         for (int i = 0; i < 7; i++) {
             names.addView(center(first.plus(i).getDisplayName(TextStyle.NARROW, locale)), side, line);
@@ -106,8 +110,8 @@ final class CalendarTile extends DataTile {
         boolean durations = activity && side >= line * 2 + ink.folio.rule
                 && side >= textWidth(center(a.getString(R.string.reader_ui_short_minutes, 1440)));
         for (int i = 0; i < weeks; i++) {
-            tile.addView(week(start.plusWeeks(i), monthFits ? month : null, today, activity, durations, side),
-                    7 * side, side);
+            tile.addView(week(start.plusWeeks(i), monthFits ? month : null, today, activity, durations, side, rowHeight),
+                    7 * side, rowHeight);
         }
         return true;
     }
@@ -169,14 +173,18 @@ final class CalendarTile extends DataTile {
         return cell;
     }
 
-    private LinearLayout week(LocalDate start, YearMonth month, LocalDate today, boolean activity, boolean durations, int side) {
+    private LinearLayout week(LocalDate start, YearMonth month, LocalDate today, boolean activity, boolean durations,
+                              int side, int rowHeight) {
         LinearLayout row = ink.row();
         row.setBaselineAligned(false);
         for (int i = 0; i < 7; i++) {
             LocalDate date = start.plusDays(i);
             LinearLayout cell = ink.col();
             cell.setGravity(Gravity.CENTER);
-            row.addView(cell, side, side);
+            // The cell keeps the row's height; today's square marker stays square inside it.
+            android.widget.FrameLayout holder = new android.widget.FrameLayout(a);
+            holder.addView(cell, new android.widget.FrameLayout.LayoutParams(side, Math.min(side, rowHeight), Gravity.CENTER));
+            row.addView(holder, side, rowHeight);
             if (month != null && !YearMonth.from(date).equals(month)) continue;
             TextView number = center(String.valueOf(date.getDayOfMonth()));
             cell.addView(number);

@@ -170,13 +170,7 @@ final class PhotoTile extends HomeTiles {
 
     /** Tapping a photo on Home changes it right away and saves the layout. */
     private static void chooseFromHome(MainActivity host, HomeLayout.Item item) {
-        choose(host, item.settings.get(SOURCE), path -> {
-            HomeLayout layout = HomeLayout.load(host);
-            for (HomeLayout.Item saved : layout.items) {
-                if (saved.key.equals(item.key)) saved.settings.put(SOURCE, path);
-            }
-            layout.save(host);
-            host.render();
-        });
+        choose(host, item.settings.get(SOURCE), path ->
+                HomeLayout.updateSaved(host, item.key, saved -> saved.settings.put(SOURCE, path)));
     }
 }

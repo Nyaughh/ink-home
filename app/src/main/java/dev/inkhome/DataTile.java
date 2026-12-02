@@ -37,7 +37,8 @@ abstract class DataTile extends HomeTiles {
 
     void prependHeading(String title) {
         TextView heading = ink.oneLine(ink.text(title, TypeScale.LABEL, ink.TEXT2));
-        if (measuredHeight(tile) + measuredHeight(heading) <= height) tile.addView(heading, 0);
+        int h = measuredHeight(heading);
+        if (measuredHeight(tile) + h <= height && roomForHeading(h)) tile.addView(heading, 0);
     }
 
     void readingTimeMessage(boolean hasAccess) {

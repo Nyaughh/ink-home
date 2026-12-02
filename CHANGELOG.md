@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.0 (2026-12-03)
+
+- New Habit widget: name a habit and tap it on Home to mark today. Grid shows your days (weeks across in a wide card, down in a tall one) with the current streak; Ring shows progress towards a target such as 30 days.
+- New Reading streak widget: days in a row you met your reading goal, with your best streak.
+- New App widget: one app as a large icon, with or without its name.
+- Headings show only when a card has room for them, and the month calendar fills tall cards.
+
 ## 2.3.1 (2026-12-03)
 
 - The photo picker says "1 picture" for a folder with one picture.

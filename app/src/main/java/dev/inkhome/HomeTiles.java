@@ -32,6 +32,15 @@ class HomeTiles {
 
     boolean naturalHeight() { return height == Integer.MAX_VALUE; }
 
+    /**
+     * Headings are worth showing only when the card is wide enough to read them and they take
+     * a small share of its height; otherwise the content gets the space.
+     */
+    boolean roomForHeading(int headingHeight) {
+        if (naturalHeight()) return true;
+        return width >= ink.dp(110) && headingHeight * 5 <= height;
+    }
+
     boolean fits(int widthUnits, int heightUnits) {
         return width >= ink.dp(widthUnits) && height >= ink.dp(heightUnits);
     }

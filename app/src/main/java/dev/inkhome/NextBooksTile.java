@@ -22,7 +22,7 @@ final class NextBooksTile extends HomeBookTile {
         if (!books.isEmpty()) books.remove(0);
         if (books.isEmpty() || !a.hasFileAccess()) {
             if (preset) return;
-            if (fits(72, 72)) heading(a.getString(R.string.launcher_up_next));
+            if (fits(110, 72)) heading(a.getString(R.string.launcher_up_next));
             if (a.hasFileAccess()) {
                 tile.addView(label(a.getString(R.string.launcher_library), TypeScale.BODY, 1));
                 action(() -> a.go(MainActivity.Screen.LIBRARY));
@@ -49,7 +49,7 @@ final class NextBooksTile extends HomeBookTile {
         }
         TextView head = label(a.getString(R.string.launcher_up_next), TypeScale.LABEL, 1);
         int headHeight = measuredHeight(head, innerWidth);
-        if (remaining >= headHeight + ink.dp(list ? 44 : 56)) {
+        if (remaining >= headHeight + ink.dp(list ? 44 : 56) && roomForHeading(headHeight)) {
             tile.addView(head);
             remaining -= headHeight;
         }

@@ -402,6 +402,14 @@ final class HomeLayout {
         return best != Integer.MAX_VALUE;
     }
 
+    /** Changes one widget of the saved Home (for example, a tap on Home marks a habit) and redraws. */
+    static void updateSaved(MainActivity host, String itemKey, java.util.function.Consumer<Item> change) {
+        HomeLayout layout = load(host);
+        for (Item saved : layout.items) if (saved.key.equals(itemKey)) change.accept(saved);
+        layout.save(host);
+        host.render();
+    }
+
     static HomeLayout preset(MainActivity host) {
         return readingPreset(host, "cover");
     }
