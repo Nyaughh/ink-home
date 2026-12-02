@@ -6,6 +6,7 @@
 <title>Ink Home · Layout creator</title>
 <meta name="description" content="Arrange an Ink Home layout on a tablet screen in your browser, then import it on your tablet.">
 <style>
+  @font-face { font-family: "Folio Sans"; src: url("fonts/FolioSans.ttf") format("truetype"); font-weight: 200 900; font-display: swap; }
   :root { --paper: #f3f2ee; --ink: #141414; --grey: #5c5c5c; --faint: #595753; --rule: #cfcdc6; --bezel: #2a2a2a; --well: #e9e7e1; }
   * { box-sizing: border-box; }
   html, body { background: var(--paper); }
@@ -18,52 +19,61 @@
   .lede { color: var(--grey); max-width: 52ch; }
   .meta, .note { color: var(--faint); font-size: 14px; }
   code, pre, textarea { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
-
   button, select, input { font: inherit; }
   button { font-size: 15px; font-weight: 600; padding: 10px 16px; border-radius: 10px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer; }
-  button.ghost { background: transparent; color: var(--ink); }
+  button.outline { background: transparent; color: var(--ink); }
   button.small { padding: 6px 11px; font-size: 14px; border-radius: 8px; }
   button:disabled { opacity: .35; cursor: default; }
   select, input[type=text], input[type=number] { padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; color: var(--ink); font-size: 15px; }
 
-  /* The tablet */
+  /* ---- The tablet. The screen is drawn at the C69's own 758 × 1024 pixels and scaled to fit. */
   .stage { display: flex; flex-direction: column; align-items: center; margin-top: 22px; }
-  .device { width: min(100%, 420px); background: var(--bezel); border-radius: 26px; padding: 16px 12px 22px; touch-action: none; }
-  .screen { background: #fff; aspect-ratio: 758 / 1024; position: relative; overflow: hidden; border-radius: 3px; }
-  .status { position: absolute; left: 4.5%; right: 4.5%; top: 1%; height: 3.5%; display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--grey); border-bottom: 1px solid #ddd; }
-  .bar { position: absolute; left: 4.5%; right: 4.5%; display: flex; align-items: center; gap: 8px; font-size: 12px; height: 4%; }
-  .bar .title { font-weight: 700; }
-  .dots { display: flex; gap: 8px; }
-  .dot { width: 7px; height: 7px; border: 1.5px solid var(--ink); border-radius: 50%; }
-  .dot.on { background: var(--ink); }
-  .grid { position: absolute; left: 4.5%; right: 4.5%; }
+  .device { width: min(100%, 440px); background: var(--bezel); border-radius: 26px; padding: 16px 12px 22px; touch-action: none; }
+  .viewport { position: relative; width: 100%; aspect-ratio: 758 / 1024; overflow: hidden; border-radius: 3px; background: #fff; }
+  .screen { position: absolute; left: 0; top: 0; width: 758px; height: 1024px; transform-origin: 0 0; background: #fff; color: #000;
+            font-family: "Folio Sans", "Source Sans 3", system-ui, sans-serif; overflow: hidden; }
+  .screen * { box-sizing: border-box; }
+  .status { position: absolute; left: 0; right: 0; top: 0; height: 50px; border-bottom: 2px solid #000; display: flex; align-items: center; padding: 0 0 0 32px; }
+  .status .time { font-size: 20px; font-weight: 600; flex: 1; }
+  .status .pct { font-size: 17px; font-weight: 500; color: #4a4a4a; margin: 0 6px 0 4px; }
+  .status svg { display: block; }
+  .bar { position: absolute; left: 32px; right: 32px; height: 42px; display: flex; align-items: center; gap: 13px; }
+  .bar .title { font-size: 22.5px; line-height: 29px; font-weight: 700; white-space: nowrap; }
+  .bar .reading { font-size: 20px; font-weight: 500; white-space: nowrap; }
+  .dots { display: flex; gap: 0; }
+  .dot { width: 37px; height: 42px; display: flex; align-items: center; justify-content: center; }
+  .dot i { width: 10.6px; height: 10.6px; border-radius: 50%; border: 2px solid #000; display: block; }
+  .dot.on i { background: #000; }
+  .grid { position: absolute; left: 32px; right: 32px; }
   .lines { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .15s;
-           background-image: linear-gradient(to right, #e4e2dc 1px, transparent 1px), linear-gradient(to bottom, #e4e2dc 1px, transparent 1px); }
+           background-image: linear-gradient(to right, #d8d6d0 2px, transparent 2px), linear-gradient(to bottom, #d8d6d0 2px, transparent 2px); }
   .grid.editing .lines { opacity: 1; }
-  .w { position: absolute; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
-       padding: 6px; overflow: hidden; background: #fff; cursor: grab; user-select: none; touch-action: none; }
-  .w.bordered { outline: 1.5px solid var(--ink); outline-offset: -1.5px; }
-  .w.plain { outline: 1px dashed #c2bfb7; outline-offset: -1px; }
-  .w .face { pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; }
-  .w .glyph { font-size: 20px; line-height: 1; }
-  .w b { font-size: 12.5px; line-height: 1.2; }
-  .w small { font-size: 11px; color: var(--grey); }
-  .w.selected { outline: 2.5px solid var(--ink); outline-offset: -2.5px; z-index: 2; }
-  .w.dragging { opacity: .55; cursor: grabbing; z-index: 3; }
-  .handle { position: absolute; width: 18px; height: 18px; right: -1px; bottom: -1px; background: #fff; border: 2px solid var(--ink); cursor: nwse-resize; display: none; touch-action: none; }
+  .w { position: absolute; background: #fff; cursor: grab; user-select: none; touch-action: none; overflow: hidden; }
+  .w.bordered { box-shadow: inset 0 0 0 2px #000; }
+  .w.plain::after { content: ""; position: absolute; inset: 0; border: 2px dashed #d0cdc6; pointer-events: none; }
+  .w .body { position: absolute; display: flex; flex-direction: column; overflow: hidden; pointer-events: none; }
+  .w.selected { z-index: 2; }
+  .w.selected::before { content: ""; position: absolute; inset: 0; border: 5px solid #000; z-index: 3; pointer-events: none; }
+  .w.dragging { opacity: .55; cursor: grabbing; z-index: 4; }
+  .w.bad .body { opacity: .35; }
+  .handle { position: absolute; width: 34px; height: 34px; right: 0; bottom: 0; background: #fff; border: 5px solid #000; cursor: nwse-resize; display: none; z-index: 5; touch-action: none; }
   .w.selected .handle { display: block; }
-  .drop { position: absolute; border: 2px dashed var(--ink); background: rgba(20,20,20,.06); pointer-events: none; z-index: 4; display: none; }
-  .drop.bad { border-color: #b00; background: repeating-linear-gradient(45deg, rgba(176,0,0,.08), rgba(176,0,0,.08) 6px, transparent 6px, transparent 12px); }
+  .drop { position: absolute; border: 4px dashed #000; background: rgba(0,0,0,.05); pointer-events: none; z-index: 6; display: none; }
+  .drop.bad { border-color: #a00; background: repeating-linear-gradient(45deg, rgba(170,0,0,.1), rgba(170,0,0,.1) 12px, transparent 12px, transparent 24px); }
+
+  /* App-like text roles at C69 size (sp × 1.325). */
+  .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .clamp2, .clamp3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+  .clamp2 { -webkit-line-clamp: 2; } .clamp3 { -webkit-line-clamp: 3; }
 
   .pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; color: #ccc; font-size: 13px; }
-  .pager .dots .dot { border-color: #ddd; cursor: pointer; width: 9px; height: 9px; }
-  .pager .dots .dot.on { background: #ddd; }
+  .pager .pdots { display: flex; gap: 8px; }
+  .pager .pdots span { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #ddd; cursor: pointer; }
+  .pager .pdots span.on { background: #ddd; }
   .pager button { padding: 4px 10px; font-size: 13px; background: transparent; color: #ddd; border-color: #777; border-radius: 7px; }
-
   .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
 
-  /* Selected widget sheet */
-  .sheet { width: min(100%, 420px); border: 1px solid var(--rule); border-radius: 14px; background: #fbfaf7; padding: 14px 16px; margin-top: 14px; display: none; }
+  .sheet { width: min(100%, 440px); border: 1px solid var(--rule); border-radius: 14px; background: #fbfaf7; padding: 14px 16px; margin-top: 14px; display: none; }
   .sheet.open { display: block; }
   .sheet header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
   .sheet header b { font-size: 16px; }
@@ -74,30 +84,27 @@
   .field label { width: 92px; font-size: 14px; color: var(--grey); flex: 0 0 auto; }
   .field input, .field select { flex: 1; min-width: 0; }
 
-  /* Dialogs */
-  dialog { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 88vh; background: var(--paper); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  dialog { border: 0; border-radius: 16px; padding: 0; width: min(600px, 94vw); max-height: 88vh; background: var(--paper); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
   dialog::backdrop { background: rgba(20,20,20,.35); }
   dialog .head { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px 8px; }
   dialog .body { padding: 6px 18px 18px; overflow: auto; max-height: calc(88vh - 60px); }
-  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-  .card { text-align: left; background: #fff; color: var(--ink); border: 1.5px solid var(--rule); border-radius: 12px; padding: 12px; font-weight: 400; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+  .card { text-align: left; background: #fff; color: var(--ink); border: 1.5px solid var(--rule); border-radius: 12px; padding: 10px; font-weight: 400; }
   .card:hover { border-color: var(--ink); }
-  .card .glyph { font-size: 22px; display: block; margin-bottom: 6px; }
+  .card .mini { width: 100%; aspect-ratio: 4 / 3; position: relative; overflow: hidden; margin-bottom: 8px; background: #fff; }
   .card b { display: block; font-size: 15px; }
   .card span { font-size: 13px; color: var(--grey); }
 
   textarea { width: 100%; min-height: 360px; padding: 12px; border: 1px solid var(--rule); border-radius: 10px; background: #fff; color: var(--ink); resize: vertical; }
   .problems { margin: 10px 0 0; padding: 0; list-style: none; font-size: 14px; }
   .problems li { padding: 6px 10px; border-left: 3px solid var(--ink); background: var(--well); margin-bottom: 6px; }
-  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 10; }
   .toast.show { opacity: 1; }
-
   details { margin-top: 10px; }
   summary { cursor: pointer; font-weight: 600; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 10px; }
   th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
-  ol { padding-left: 20px; }
-  ol li { margin-bottom: 8px; }
+  ol { padding-left: 20px; } ol li { margin-bottom: 8px; }
   hr { border: 0; border-top: 1px solid var(--rule); margin: 36px 0; }
   footer { max-width: 760px; margin: 0 auto; padding: 0 20px 48px; color: var(--faint); font-size: 14px; display: flex; gap: 18px; flex-wrap: wrap; }
   footer a { color: var(--grey); }
@@ -111,21 +118,23 @@
 
   <div class="stage">
     <div class="device">
-      <div class="screen" id="screen">
-        <div class="status"><span>9:41</span><span>100%</span></div>
-        <div class="bar" id="bar"></div>
-        <div class="grid" id="grid"><div class="lines" id="lines"></div><div class="drop" id="drop"></div></div>
+      <div class="viewport" id="viewport">
+        <div class="screen" id="screen">
+          <div class="status" id="status"></div>
+          <div class="bar" id="bar"></div>
+          <div class="grid" id="grid"><div class="lines" id="lines"></div><div class="drop" id="drop"></div></div>
+        </div>
       </div>
       <div class="pager">
         <button type="button" id="removePage" title="Remove this page">− Page</button>
-        <span class="dots" id="pageDots"></span>
+        <span class="pdots" id="pageDots"></span>
         <button type="button" id="addPage" title="Add a page">+ Page</button>
       </div>
     </div>
 
     <div class="sheet" id="sheet" aria-live="polite">
       <header><b id="sheetTitle">Widget</b>
-        <span><button class="small ghost" id="deleteWidget" type="button">Delete</button>
+        <span><button class="small outline" id="deleteWidget" type="button">Delete</button>
         <button class="small" id="doneWidget" type="button">Done</button></span></header>
       <div class="chips" id="styleChips"></div>
       <div id="sheetFields"></div>
@@ -133,18 +142,18 @@
 
     <div class="actions">
       <button type="button" id="openGallery">+ Add widget</button>
-      <button type="button" class="ghost" id="openLook">Look</button>
-      <button type="button" class="ghost" id="openFile">Templates &amp; file</button>
+      <button type="button" class="outline" id="openLook">Look</button>
+      <button type="button" class="outline" id="openFile">Templates &amp; file</button>
     </div>
   </div>
 
   <dialog id="gallery">
-    <div class="head"><h2 style="margin:0">Add a widget</h2><button class="small ghost" data-close type="button">Close</button></div>
+    <div class="head"><h2 style="margin:0">Add a widget</h2><button class="small outline" data-close type="button">Close</button></div>
     <div class="body"><div class="gallery" id="galleryCards"></div></div>
   </dialog>
 
   <dialog id="look">
-    <div class="head"><h2 style="margin:0">Look</h2><button class="small ghost" data-close type="button">Done</button></div>
+    <div class="head"><h2 style="margin:0">Look</h2><button class="small outline" data-close type="button">Done</button></div>
     <div class="body">
       <div class="field"><label for="gap">Space</label>
         <select id="gap"><option value="none">None</option><option value="small">Small</option><option value="large">Large</option></select></div>
@@ -158,31 +167,28 @@
       <div class="field"><label for="cols">Grid</label>
         <input id="cols" type="number" min="3" max="6" style="max-width:80px"> <span>columns ×</span>
         <input id="rows" type="number" min="4" max="16" style="max-width:80px"> <span>rows</span></div>
-      <p class="note">Shrinking the grid can leave widgets outside it; they're marked so you can move them.</p>
+      <p class="note">The preview uses sample books, apps and reading time. On your tablet the widgets show your own.</p>
     </div>
   </dialog>
 
   <dialog id="file">
-    <div class="head"><h2 style="margin:0">Templates &amp; file</h2><button class="small ghost" data-close type="button">Done</button></div>
+    <div class="head"><h2 style="margin:0">Templates &amp; file</h2><button class="small outline" data-close type="button">Done</button></div>
     <div class="body">
       <p><b>Start from</b></p>
       <div class="actions" style="justify-content:flex-start;margin-top:0">
-        <button class="small ghost" data-template="blank" type="button">Empty</button>
-        <button class="small ghost" data-template="bento" type="button">Bento</button>
-        <button class="small ghost" data-template="two" type="button">Bento, two pages</button>
+        <button class="small outline" data-template="blank" type="button">Empty</button>
+        <button class="small outline" data-template="bento" type="button">Bento</button>
+        <button class="small outline" data-template="two" type="button">Bento, two pages</button>
       </div>
       <p style="margin-top:16px"><b>File</b></p>
       <div class="field"><label for="layoutName">Name</label><input id="layoutName" type="text" placeholder="My layout"></div>
       <div class="actions" style="justify-content:flex-start;margin-top:4px">
         <button class="small" id="download" type="button">Download .json</button>
-        <button class="small ghost" id="copy" type="button">Copy</button>
-        <button class="small ghost" id="openJson" type="button">Open a .json…</button>
+        <button class="small outline" id="copy" type="button">Copy</button>
+        <button class="small outline" id="openJson" type="button">Open a .json…</button>
         <input type="file" id="fileInput" accept=".json,application/json" hidden>
       </div>
-      <details id="codeBox">
-        <summary>Edit as code</summary>
-        <textarea id="json" spellcheck="false" aria-label="Layout JSON"></textarea>
-      </details>
+      <details><summary>Edit as code</summary><textarea id="json" spellcheck="false" aria-label="Layout JSON"></textarea></details>
       <ul class="problems" id="problems"></ul>
     </div>
   </dialog>
@@ -197,7 +203,6 @@
     <li>Tap <strong>Presets</strong> › <strong>Import from file…</strong> and pick it. Check it, then <strong>Save</strong>.</li>
   </ol>
   <p class="note">Photos, app shortcuts and habit history are chosen on the tablet, so those widgets ask after an import.</p>
-
   <details>
     <summary>The file format</summary>
     <p style="margin-top:10px">One JSON object. Pages count from 1; <code>x</code> and <code>y</code> count cells from 0 at the top left; <code>w</code> and <code>h</code> are sizes in cells. Widgets on a page may not overlap.</p>
@@ -210,67 +215,323 @@
   <a href="/">Ink Home</a>
   <a href="https://github.com/Nyaughh/ink-home">GitHub</a>
   <a href="https://github.com/Nyaughh/ink-home/releases">Releases</a>
+  <a href="fonts/OFL.txt">Font licence</a>
 </footer>
 
 <script>
-// Kept in step with the app's widget registry (HomeComponents.java). Square widgets need w == h.
+// ======================================================================= widgets (HomeComponents.java)
 const WIDGETS = {
-  current:  { name: "Current book",   glyph: "📖", styles: ["cover", "shelf", "minimal"], min: [2, 3], size: [4, 5] },
-  next:     { name: "Up next",        glyph: "📚", styles: ["list", "covers"],            min: [2, 2], size: [2, 4], options: { count: { label: "Books", type: "select", values: ["0","1","2","3","4","5","6","8","10","12"], hint: "0 = as many as fit" } } },
-  apps:     { name: "Favorite apps",  glyph: "◻", styles: ["row", "column", "grid"],     min: [1, 2], size: [4, 3], options: { count: { label: "Apps", type: "select", values: ["0","2","3","4","5","6","8","10","12"] } } },
-  clock:    { name: "Clock",          glyph: "🕘", styles: ["default", "time only"],      min: [1, 1], size: [2, 3] },
-  calendar: { name: "Calendar",       glyph: "📅", styles: ["default", "day"],            min: [1, 1], size: [2, 4] },
-  goal:     { name: "Reading goal",   glyph: "◯", styles: ["default", "percentage"],     min: [1, 1], size: [2, 2], square: true },
-  month:    { name: "Reading month",  glyph: "▦", styles: ["default", "week"],           min: [1, 1], size: [2, 3] },
-  today:    { name: "Reading time",   glyph: "⏱", styles: ["default"],                   min: [1, 1], size: [2, 3] },
-  streak:   { name: "Reading streak", glyph: "🔥", styles: ["default"],                   min: [1, 1], size: [2, 3] },
-  battery:  { name: "Battery",        glyph: "▭", styles: ["default", "meter"],          min: [1, 1], size: [2, 2] },
-  photo:    { name: "Photo",          glyph: "🖼", styles: ["fill", "fit"],               min: [1, 1], size: [2, 3], options: { change: { label: "Changes", type: "select", values: ["daily", "hourly"] } } },
-  habit:    { name: "Habit",          glyph: "✓", styles: ["grid", "ring"],              min: [1, 1], size: [2, 4], options: { name: { label: "Name", type: "text" }, target: { label: "Target days", type: "select", values: ["30","7","14","21","60","100"] } } },
-  text:     { name: "Text",           glyph: "T", styles: ["title", "left", "centre"],   min: [1, 1], size: [4, 2], options: { text: { label: "Text", type: "text" } } },
-  app:      { name: "App",            glyph: "▢", styles: ["icon", "named"],             min: [1, 1], size: [1, 3] },
+  current:  { name: "Current book",   styles: ["cover", "shelf", "minimal"], min: [2, 3], size: [4, 5] },
+  next:     { name: "Up next",        styles: ["list", "covers"],            min: [2, 2], size: [2, 4], options: { count: { label: "Books", type: "select", values: ["0","1","2","3","4","5","6","8","10","12"] } } },
+  apps:     { name: "Favorite apps",  styles: ["row", "column", "grid"],     min: [1, 2], size: [4, 3], options: { count: { label: "Apps", type: "select", values: ["0","2","3","4","5","6","8","10","12"] } } },
+  clock:    { name: "Clock",          styles: ["default", "time only"],      min: [1, 1], size: [2, 3] },
+  calendar: { name: "Calendar",       styles: ["default", "day"],            min: [1, 1], size: [2, 4] },
+  goal:     { name: "Reading goal",   styles: ["default", "percentage"],     min: [1, 1], size: [2, 2], square: true },
+  month:    { name: "Reading month",  styles: ["default", "week"],           min: [1, 1], size: [2, 4] },
+  today:    { name: "Reading time",   styles: ["default"],                   min: [1, 1], size: [2, 3] },
+  streak:   { name: "Reading streak", styles: ["default"],                   min: [1, 1], size: [2, 3] },
+  battery:  { name: "Battery",        styles: ["default", "meter"],          min: [1, 1], size: [2, 2] },
+  photo:    { name: "Photo",          styles: ["fill", "fit"],               min: [1, 1], size: [2, 3], options: { change: { label: "Changes", type: "select", values: ["daily", "hourly"] } } },
+  habit:    { name: "Habit",          styles: ["grid", "ring"],              min: [1, 1], size: [2, 4], options: { name: { label: "Name", type: "text" }, target: { label: "Target days", type: "select", values: ["30","7","14","21","60","100"] } } },
+  text:     { name: "Text",           styles: ["title", "left", "centre"],   min: [1, 1], size: [4, 2], options: { text: { label: "Text", type: "text" } } },
+  app:      { name: "App",            styles: ["icon", "named"],             min: [1, 1], size: [1, 3] },
 };
-
 const TEMPLATES = {
   blank: { inkHomeLayout: 1, name: "My layout", grid: { columns: 4, rows: 16, pages: 1 },
            look: { gap: "small", borders: true, pageBar: "dots", pageBarTop: false, pageBarTitle: "" }, widgets: [] },
   bento: { inkHomeLayout: 1, name: "Bento", grid: { columns: 4, rows: 16, pages: 1 }, look: { gap: "small", borders: true },
     widgets: [
-      { type: "current", style: "cover", page: 1, x: 0, y: 0, w: 3, h: 6 },
-      { type: "apps", style: "column", page: 1, x: 3, y: 0, w: 1, h: 6 },
-      { type: "clock", style: "time only", page: 1, x: 0, y: 6, w: 2, h: 3 },
-      { type: "month", style: "week", page: 1, x: 2, y: 6, w: 2, h: 3 },
-      { type: "next", style: "covers", page: 1, x: 0, y: 9, w: 2, h: 7 },
-      { type: "calendar", style: "default", page: 1, x: 2, y: 9, w: 2, h: 5 },
+      { type: "current", style: "cover", page: 1, x: 0, y: 0, w: 3, h: 6 }, { type: "apps", style: "column", page: 1, x: 3, y: 0, w: 1, h: 6 },
+      { type: "clock", style: "time only", page: 1, x: 0, y: 6, w: 2, h: 3 }, { type: "month", style: "week", page: 1, x: 2, y: 6, w: 2, h: 3 },
+      { type: "next", style: "covers", page: 1, x: 0, y: 9, w: 2, h: 7 }, { type: "calendar", style: "default", page: 1, x: 2, y: 9, w: 2, h: 5 },
       { type: "battery", style: "meter", page: 1, x: 2, y: 14, w: 2, h: 2 } ] },
-  two: { inkHomeLayout: 1, name: "Bento, two pages", grid: { columns: 4, rows: 16, pages: 2 },
-    look: { gap: "small", borders: true, pageBar: "dots", pageBarTop: false },
+  two: { inkHomeLayout: 1, name: "Bento, two pages", grid: { columns: 4, rows: 16, pages: 2 }, look: { gap: "small", borders: true, pageBar: "dots", pageBarTop: false },
     widgets: [
-      { type: "current", style: "cover", page: 1, x: 0, y: 0, w: 3, h: 6 },
-      { type: "apps", style: "column", page: 1, x: 3, y: 0, w: 1, h: 6 },
-      { type: "clock", style: "time only", page: 1, x: 0, y: 6, w: 2, h: 3 },
-      { type: "month", style: "week", page: 1, x: 2, y: 6, w: 2, h: 3 },
-      { type: "next", style: "covers", page: 1, x: 0, y: 9, w: 2, h: 7 },
-      { type: "calendar", style: "default", page: 1, x: 2, y: 9, w: 2, h: 4 },
+      { type: "current", style: "cover", page: 1, x: 0, y: 0, w: 3, h: 6 }, { type: "apps", style: "column", page: 1, x: 3, y: 0, w: 1, h: 6 },
+      { type: "clock", style: "time only", page: 1, x: 0, y: 6, w: 2, h: 3 }, { type: "month", style: "week", page: 1, x: 2, y: 6, w: 2, h: 3 },
+      { type: "next", style: "covers", page: 1, x: 0, y: 9, w: 2, h: 7 }, { type: "calendar", style: "default", page: 1, x: 2, y: 9, w: 2, h: 4 },
       { type: "photo", style: "fill", page: 1, x: 2, y: 13, w: 2, h: 3 },
       { type: "habit", style: "ring", page: 2, x: 0, y: 0, w: 4, h: 3, options: { name: "Clean diet", target: "30" } },
       { type: "habit", style: "grid", page: 2, x: 0, y: 3, w: 2, h: 6, options: { name: "Study" } },
       { type: "streak", style: "default", page: 2, x: 2, y: 3, w: 2, h: 3 },
-      { type: "app", style: "icon", page: 2, x: 2, y: 6, w: 1, h: 3 },
-      { type: "app", style: "icon", page: 2, x: 3, y: 6, w: 1, h: 3 },
+      { type: "app", style: "icon", page: 2, x: 2, y: 6, w: 1, h: 3 }, { type: "app", style: "icon", page: 2, x: 3, y: 6, w: 1, h: 3 },
       { type: "photo", style: "fill", page: 2, x: 0, y: 9, w: 4, h: 7 } ] },
 };
 
+// ======================================================================= the app's measures on a C69
+// 212 dpi: 1 dp = 1.325 px. Text roles are Tokens.Type sizes in sp, weights for e-ink.
+const D = 1.325, dp = n => n * D;
+const ROLE = { DISPLAY: [38, 40, 700], TITLE: [23, 27, 700], TITLE_SM: [17, 22, 700], BODY_LG: [16, 21, 600], BODY: [15, 20, 500],
+               META: [13, 18, 500], LABEL: [13.5, 18, 700], APP_NAME: [16, 21, 500], CHART: [11, 18, 500] };
+const INK = "#000", INK2 = "#4a4a4a", RULE = 2, HAIR = 1, LIGHT = "#bdbdbd";
+const SCREEN = { w: 758, h: 1024, margin: 32, top: 76, bottomBare: 14, bar: 42 };
+
+const canvas = document.createElement("canvas").getContext("2d");
+function textWidth(str, px, weight) { canvas.font = `${weight} ${px}px "Folio Sans", sans-serif`; return canvas.measureText(str).width; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+/** A line of text in one of the app's roles; `px` overrides the size (for text that grows to fill). */
+function T(str, role, o = {}) {
+  const [size, line, weight] = ROLE[role];
+  const px = o.px || dp(size), lh = o.px ? o.px * 1.12 : dp(line);
+  const cls = o.clamp ? `clamp${o.clamp}` : "t";
+  return `<div class="${cls}" style="font-size:${px}px;line-height:${lh}px;font-weight:${o.weight || weight};color:${o.color || INK};` +
+         `${o.align ? `text-align:${o.align};` : ""}${o.style || ""}">${esc(str)}</div>`;
+}
+/** DataTile.grow: enlarge a single line to the given share of the box, never below its role, at most 3×. */
+function grow(str, role, w, h, ws, hs) {
+  const [size, , weight] = ROLE[role];
+  const base = dp(size), width = textWidth(str, base, weight) || 1;
+  const scale = Math.min(3, w * ws / width, h * hs / (base * 1.12));
+  return Math.max(base, base * scale);
+}
+const roomForHeading = (w, h, headH) => w >= dp(110) && headH * 5 <= h;
+
+// ---- sample content, drawn like the app draws real covers and icons
+const BOOKS = [
+  { title: "The Quiet Hours", author: "A. Reader", progress: .32, read: "57 min read · 1 hour ago", shade: ["#2b2b2b", "#5a5a5a"] },
+  { title: "Lines of Weather", author: "M. Sato", progress: .01, shade: ["#4a4a4a", "#8a8a8a"] },
+  { title: "Sample Story", author: "J. Rivera", progress: 0, shade: ["#6b6b6b", "#a5a5a5"] },
+  { title: "North of Here", author: "L. Okafor", progress: 0, shade: ["#1d1d1d", "#4d4d4d"] },
+];
+function cover(book, w, h) {
+  const id = "g" + Math.random().toString(36).slice(2);
+  return `<svg width="${w}" height="${h}" viewBox="0 0 70 100" preserveAspectRatio="none" style="display:block;flex:0 0 auto;outline:${HAIR}px solid #000">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${book.shade[0]}"/><stop offset="1" stop-color="${book.shade[1]}"/></linearGradient></defs>
+    <rect width="70" height="100" fill="url(#${id})"/><rect x="6" y="6" width="58" height="88" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".8"/>
+    <text x="35" y="44" fill="#fff" font-family="Georgia,serif" font-size="8.5" text-anchor="middle">${esc(book.title.split(" ").slice(0, 2).join(" "))}</text>
+    <text x="35" y="55" fill="#fff" font-family="Georgia,serif" font-size="8.5" text-anchor="middle">${esc(book.title.split(" ").slice(2).join(" "))}</text>
+    <text x="35" y="84" fill="#fff" fill-opacity=".8" font-family="Georgia,serif" font-size="5" text-anchor="middle">${esc(book.author)}</text></svg>`;
+}
+const APPS = [
+  { name: "NeoBrowser", icon: s => `<svg width="${s}" height="${s}" viewBox="0 0 48 48"><circle cx="24" cy="24" r="13" fill="none" stroke="#000" stroke-width="2.6"/><ellipse cx="24" cy="24" rx="22" ry="7" fill="none" stroke="#000" stroke-width="2.6" transform="rotate(-25 24 24)"/></svg>` },
+  { name: "Files", icon: s => `<svg width="${s}" height="${s}" viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="6" fill="#7d7d7d"/><path d="M11 17h9l3 3h14v15H11z" fill="#f2f2f2"/></svg>` },
+  { name: "Onyx Launcher", icon: s => `<svg width="${s}" height="${s}" viewBox="0 0 48 48"><rect x="8" y="5" width="32" height="38" rx="2" fill="none" stroke="#000" stroke-width="2.8"/><path d="M27 5v13l4-3 4 3V5" fill="none" stroke="#000" stroke-width="2.6"/></svg>` },
+  { name: "Dictionary", icon: s => `<svg width="${s}" height="${s}" viewBox="0 0 48 48"><rect x="4" y="4" width="40" height="40" rx="10" fill="none" stroke="#000" stroke-width="2.6"/><text x="24" y="31" font-size="16" text-anchor="middle" font-family="Georgia,serif">Aa</text></svg>` },
+  { name: "Gallery", icon: s => `<svg width="${s}" height="${s}" viewBox="0 0 48 48"><rect x="4" y="4" width="40" height="40" rx="10" fill="none" stroke="#000" stroke-width="2.6"/><circle cx="17" cy="17" r="4" fill="none" stroke="#000" stroke-width="2.4"/><path d="M8 36l11-11 8 8 5-5 8 8" fill="none" stroke="#000" stroke-width="2.4"/></svg>` },
+];
+const PHOTO = `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" style="display:block">
+  <rect width="400" height="300" fill="#d9d9d9"/><circle cx="300" cy="80" r="34" fill="#f4f4f4"/>
+  <path d="M0 220 L90 140 L160 200 L240 110 L330 190 L400 150 L400 300 L0 300Z" fill="#8c8c8c"/>
+  <path d="M0 260 L120 190 L200 250 L290 200 L400 250 L400 300 L0 300Z" fill="#4d4d4d"/>
+  <path d="M150 300 q40 -60 90 -40 q30 12 40 40Z" fill="#1f1f1f"/></svg>`;
+const TODAY = new Date(2026, 11, 3);            // a Thursday, as in the app screenshots
+const WEEK = [14, 22, 8, 12, 0, 0, 0];          // Mon–Sun minutes, today is Thursday
+const GOAL = 30, TODAY_MIN = 12;
+
+// ---- one renderer per widget: content for a box of w × h pixels (inside the card's border and padding)
+const R = {};
+R.current = (o, w, h) => {
+  const b = BOOKS[0];
+  if (o.style === "minimal") {
+    return `<div style="display:flex;flex-direction:column;justify-content:center;height:100%">${T(b.title, "TITLE", { clamp: 2 })}${T(b.author, "BODY", { color: INK2 })}${progress(b, w)}</div>`;
+  }
+  if (o.style === "shelf") return covers(BOOKS, w, h, false);
+  if (w < dp(232) || h < dp(136)) {
+    const cw = Math.min(w / 3, dp(72), h * .7);
+    return `<div style="display:flex;align-items:center;gap:${dp(8)}px;height:100%">${cover(b, cw, cw / .7)}
+      <div style="min-width:0">${T(b.title, w < dp(160) || h < dp(70) ? "BODY" : "TITLE_SM", { clamp: 2 })}${T("32%  ·  57 min read", "META", { color: INK2 })}</div></div>`;
+  }
+  let cw = Math.min(h * .92 * .7, w * .42), ch = cw / .7;
+  return `<div style="display:flex;align-items:center;gap:${dp(16)}px;height:100%">${cover(b, cw, ch)}
+    <div style="flex:1;min-width:0;height:${ch}px;display:flex;flex-direction:column">
+      ${T(b.title, "TITLE", { clamp: 3 })}<div style="height:${dp(8)}px"></div>${T(b.author, "BODY")}
+      <div style="flex:1"></div>${progress(b, w - cw - dp(16))}</div></div>`;
+};
+function progress(b, w) {
+  return `<div style="position:relative;height:${dp(5)}px;margin:${dp(8)}px 0 ${dp(6)}px"><div style="position:absolute;left:0;right:0;bottom:0;height:${HAIR}px;background:#000"></div>
+    <div style="position:absolute;left:0;bottom:0;height:${dp(5)}px;width:${b.progress * 100}%;background:#000"></div></div>
+    <div style="display:flex;justify-content:space-between;gap:8px">${T(Math.round(b.progress * 100) + "%", "META")}${T(b.read || "", "META", { style: "min-width:0" })}</div>`;
+}
+function covers(books, w, h, captions = true) {
+  const cols = Math.max(1, Math.min(books.length, Math.floor(w / dp(88))));
+  const cell = w / cols, cap = dp(18), gap = dp(4);
+  const withCap = captions && h >= dp(36) + gap + cap;
+  const chH = Math.max(8, Math.min((cell - gap) / .7, h - (withCap ? cap + gap : 0)));
+  return `<div style="flex:1;display:flex;align-items:center;height:100%">${books.slice(0, cols).map(b =>
+    `<div style="width:${cell}px;display:flex;flex-direction:column;align-items:center;gap:${gap}px">${cover(b, chH * .7, chH)}
+     ${withCap ? T(b.title, "META", { align: "center", style: `width:${cell - 4}px` }) : ""}</div>`).join("")}</div>`;
+}
+R.next = (o, w, h) => {
+  const books = BOOKS.slice(1, 1 + (+((o.options || {}).count) || 3));
+  const headH = dp(18);
+  const head = h >= headH + dp(o.style === "list" ? 44 : 56) && roomForHeading(w, h, headH);
+  let html = head ? T("Up next", "LABEL") : "";
+  const room = h - (head ? headH : 0);
+  if (o.style === "covers") return html + `<div style="height:${room}px;display:flex">${covers(books, w, room)}</div>`;
+  const rowH = dp(64);
+  books.slice(0, Math.max(1, Math.floor(room / rowH))).forEach(b => {
+    html += `<div style="display:flex;align-items:center;gap:${dp(10)}px;height:${rowH}px;border-bottom:${HAIR}px solid #000">${cover(b, dp(36), dp(52))}
+      <div style="min-width:0">${T(b.title, "BODY_LG")}${T(`${b.author}  ·  ${Math.round(b.progress * 100)}%`, "META", { color: INK2 })}</div></div>`;
+  });
+  return html;
+};
+R.apps = (o, w, h) => {
+  const apps = APPS.slice(0, +((o.options || {}).count) || APPS.length);
+  const vertical = o.style === "column" || (o.w === 1 && o.h > 1) || h > w;
+  const headH = dp(18) + dp(14);
+  const head = h >= headH + dp(36) && roomForHeading(w, h, headH) && w >= dp(140);
+  let html = head ? `<div style="height:${headH}px">${T("Favorites", "LABEL")}</div>` : "";
+  const room = h - (head ? headH : 0);
+  if (vertical) {
+    const rows = Math.max(1, Math.min(apps.length, Math.floor(room / dp(18))));
+    const rowH = room / Math.min(rows, Math.max(1, Math.min(apps.length, o.h || rows)));
+    const iconsOnly = w < dp(140);
+    const size = iconsOnly ? Math.min(dp(72), w * .6, rowH * .75) : Math.min(dp(40), rowH - 2);
+    const shown = apps.slice(0, Math.max(1, Math.floor(room / Math.max(rowH, dp(48)))));
+    return html + shown.map(a => `<div style="height:${Math.max(rowH, dp(48))}px;display:flex;align-items:center;${iconsOnly ? "justify-content:center" : `gap:${dp(8)}px`}">
+      ${a.icon(size)}${iconsOnly ? "" : T(a.name, "APP_NAME", { style: "min-width:0" })}</div>`).join("");
+  }
+  const cols = Math.max(1, Math.floor(w / dp(84)));
+  const rows = o.style === "row" ? 1 : Math.max(1, Math.floor(room / dp(84)));
+  const nameH = dp(21), icon = Math.max(16, Math.min(dp(40), room / rows - nameH - dp(8)));
+  let grid = "";
+  for (let r = 0; r < rows; r++) {
+    grid += `<div style="display:flex;flex:1;align-items:center">`;
+    for (let c = 0; c < cols; c++) {
+      const a = apps[r * cols + c];
+      grid += `<div style="width:${w / cols}px;display:flex;flex-direction:column;align-items:center;gap:${dp(8)}px">${a ? a.icon(icon) + T(a.name, "APP_NAME", { align: "center", style: `width:${w / cols - 4}px` }) : ""}</div>`;
+    }
+    grid += `</div>`;
+  }
+  return html + `<div style="height:${room}px;display:flex;flex-direction:column">${grid}</div>`;
+};
+R.clock = (o, w, h) => {
+  const time = "9:41 AM", date = "Dec 3, 2026";
+  if (o.style === "time only") {
+    const px = grow(time, "DISPLAY", w, h, .9, .8);
+    return `<div style="height:100%;display:flex;align-items:center;justify-content:center">${T(time, "DISPLAY", { px })}</div>`;
+  }
+  const px = grow(time, "TITLE", w, h, .62, .5);
+  const fitsRow = textWidth(time, px, 700) + dp(8) + textWidth(date, dp(13), 500) <= w;
+  return `<div style="height:100%;display:flex;${fitsRow ? "align-items:center;justify-content:space-between" : "flex-direction:column;justify-content:center"}">
+    ${T(time, "TITLE", { px })}${T(date, "META")}</div>`;
+};
+function monthGrid(w, h, activity, title) {
+  const first = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1), start = (first.getDay() + 6) % 7;
+  const days = new Date(TODAY.getFullYear(), TODAY.getMonth() + 1, 0).getDate(), weeks = Math.ceil((start + days) / 7);
+  const line = dp(18), head = roomForHeading(w, h, line) && Math.min(w / 7, (h - 2 * line) / weeks) >= line;
+  const side = Math.min(w / 7, (h - line - (head ? line : 0)) / weeks);
+  if (side < Math.max(line * .8, 10)) return null;
+  const rowH = Math.max(side, Math.min(side * 2, (h - line - (head ? line : 0)) / weeks));
+  let html = head ? T(title, "CHART", { align: "center", px: dp(12) }) : "";
+  html += `<div style="display:flex">${"MTWTFSS".split("").map(d => `<div style="width:${side}px">${T(d, "CHART", { align: "center", px: dp(12) })}</div>`).join("")}</div>`;
+  for (let r = 0; r < weeks; r++) {
+    html += `<div style="display:flex;height:${rowH}px">`;
+    for (let c = 0; c < 7; c++) {
+      const n = r * 7 + c - start + 1, today = n === TODAY.getDate();
+      const read = activity && n > 0 && n <= TODAY.getDate() && [1, 2, 3].includes(n);
+      html += `<div style="width:${side}px;display:flex;align-items:center;justify-content:center">${n < 1 || n > days ? "" :
+        `<div style="width:${side}px;height:${Math.min(side, rowH)}px;display:flex;flex-direction:column;align-items:center;justify-content:center;${today && !activity ? "background:#000;color:#fff" : ""}">
+          ${T(n, "CHART", { align: "center", px: dp(12), color: today && !activity ? "#fff" : INK })}
+          ${activity && (today || read) ? `<div style="width:${today ? side * .7 : side / 3}px;height:${RULE}px;background:#000"></div>` : ""}</div>`}</div>`;
+    }
+    html += `</div>`;
+  }
+  return `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center">${html}</div>`;
+}
+R.calendar = (o, w, h) => {
+  if (o.style !== "day") { const g = monthGrid(w, h, false, "December 2026"); if (g) return g; }
+  const px = grow("3", "DISPLAY", w, h, .5, .55);
+  return `<div style="height:100%;display:flex;flex-direction:column;justify-content:center">${roomForHeading(w, h, dp(18)) ? T("December 2026", "LABEL", { color: INK2 }) : ""}${T("3", "DISPLAY", { px })}${T("Thursday", "META")}</div>`;
+};
+R.month = (o, w, h) => {
+  if (o.style === "week") {
+    const total = WEEK.reduce((a, b) => a + b, 0), headH = dp(18), letterH = dp(18), gap = dp(4);
+    const room = h - headH - letterH - 2 * gap;
+    if (room < dp(16)) return T("This week", "LABEL");
+    const top = Math.max(GOAL, ...WEEK), col = w / 7, bw = Math.max(4, Math.min(col * .55, dp(28)));
+    return `${T(`This week · ${total} min`, "LABEL", { color: INK2 })}
+      <div style="display:flex;align-items:flex-end;height:${room}px;margin:${gap}px 0">${WEEK.map((m, i) =>
+        `<div style="width:${col}px;display:flex;justify-content:center"><div style="width:${bw}px;height:${m ? Math.max(dp(3), room * m / top) : RULE}px;background:${i > 3 ? LIGHT : "#000"}"></div></div>`).join("")}</div>
+      <div style="display:flex">${"MTWTFSS".split("").map((d, i) => `<div style="width:${col}px">${T(d, "CHART", { align: "center", px: dp(12), weight: i === 3 ? 800 : 500, style: i === 3 ? "text-decoration:underline" : "" })}</div>`).join("")}</div>`;
+  }
+  return monthGrid(w, h, true, "This month") || T("This month", "LABEL");
+};
+R.goal = (o, w, h) => {
+  const side = Math.min(w, h), label = o.style === "percentage" ? Math.round(TODAY_MIN / GOAL * 100) + "%" : `${TODAY_MIN} min`;
+  const cap = Math.min(side * .38, dp(22)), d = Math.max(0, side - cap - dp(4)), stroke = Math.max(1, d / 12), r = (d - stroke) / 2;
+  const frac = TODAY_MIN / GOAL, c = 2 * Math.PI * r;
+  return `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${dp(4)}px">
+    <svg width="${d}" height="${d}"><circle cx="${d / 2}" cy="${d / 2}" r="${r}" fill="none" stroke="${LIGHT}" stroke-width="${stroke}"/>
+    <circle cx="${d / 2}" cy="${d / 2}" r="${r}" fill="none" stroke="#000" stroke-width="${stroke}" stroke-dasharray="${c * frac} ${c}" transform="rotate(-90 ${d / 2} ${d / 2})"/></svg>
+    ${T(label, "TITLE_SM", { px: Math.min(dp(17), cap) })}</div>`;
+};
+R.today = (o, w, h) => {
+  const px = grow(String(TODAY_MIN), "DISPLAY", w, h, .55, h >= dp(64) ? .5 : .8);
+  return `<div style="height:100%;display:flex;flex-direction:column;justify-content:center">
+    <div style="display:flex;align-items:flex-end">${T(TODAY_MIN, "DISPLAY", { px })}${T(`/ ${GOAL} min`, "META", { style: `padding:0 0 ${dp(4)}px ${dp(6)}px` })}</div>
+    ${h >= dp(48) ? `<div style="height:${dp(5)}px;background:#ddd;margin-top:${dp(6)}px"><div style="height:100%;width:${TODAY_MIN / GOAL * 100}%;background:#000"></div></div>` : ""}
+    ${h >= dp(64) ? T("7d: 56 min", "META", { color: INK2, style: `margin-top:${dp(4)}px` }) : ""}</div>`;
+};
+R.streak = (o, w, h) => {
+  const cap = dp(18), px = grow("4", "DISPLAY", w, h, .8, (h - 2 * cap) / h * .9);
+  return `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center">${T("4", "DISPLAY", { px, align: "center" })}
+    ${cap <= h / 3 ? T("days in a row", "META", { align: "center" }) : ""}${2 * cap <= h / 2 ? T("Best 9", "META", { align: "center", color: INK2 }) : ""}</div>`;
+};
+const batteryIcon = s => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" fill="none" stroke="#000" stroke-width="2"/><rect x="19.5" y="10" width="2.5" height="4" fill="#000"/><rect x="4" y="9" width="13" height="6" fill="#000"/></svg>`;
+R.battery = (o, w, h) => {
+  const meter = o.style === "meter";
+  return `<div style="height:100%;display:flex;align-items:center;gap:${dp(8)}px">${batteryIcon(dp(24))}
+    ${meter ? `<div style="flex:1;height:${dp(5)}px;background:#000"></div>` : ""}${T("100%", "TITLE_SM", { style: meter ? "" : "flex:1" })}${T("Charged", "META")}</div>`;
+};
+R.photo = (o, w, h) => o.style === "fit"
+  ? `<div style="height:100%;display:flex;align-items:center;justify-content:center"><div style="width:${Math.min(w, h * 4 / 3)}px;height:${Math.min(h, w * .75)}px">${PHOTO.replace("slice", "meet")}</div></div>`
+  : PHOTO;
+R.habit = (o, w, h) => {
+  const name = (o.options || {}).name || "Habit";
+  if (o.style === "ring") {
+    const target = +((o.options || {}).target || 30), done = Math.min(target, 12), frac = done / target;
+    const side = Math.min(h, w / 3), stroke = Math.max(2, side / 12), r = (side - stroke) / 2, c = 2 * Math.PI * r;
+    return `<div style="height:100%;display:flex;align-items:center">${side >= dp(28) ? `<svg width="${side}" height="${side}" style="flex:0 0 auto;margin-right:${dp(10)}px">
+      <circle cx="${side / 2}" cy="${side / 2}" r="${r}" fill="none" stroke="${LIGHT}" stroke-width="${stroke}"/>
+      <circle cx="${side / 2}" cy="${side / 2}" r="${r}" fill="none" stroke="#000" stroke-width="${stroke}" stroke-dasharray="${c * frac} ${c}" transform="rotate(-90 ${side / 2} ${side / 2})"/>
+      <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-size="${side / 4.2}" font-family="Folio Sans">${Math.round(frac * 100)}%</text></svg>` : ""}
+      <div style="min-width:0">${T(name, "BODY_LG", { clamp: 2, weight: 700 })}${h >= dp(40) ? T(`${done} / ${target} days`, "META") : ""}${h >= dp(58) ? T("Since Nov 21, 2026", "META", { color: INK2 }) : ""}</div></div>`;
+  }
+  const headH = dp(18) + dp(4), head = h - headH >= dp(20) && w >= dp(72);
+  const room = h - (head ? headH : 0), across = w > room * 1.5;
+  let gap = dp(3), cell, weeks;
+  if (across) { gap = Math.max(1, Math.min(gap, room / 40)); cell = (room - 6 * gap) / 7; weeks = Math.max(1, Math.min(26, Math.floor((w + gap) / (cell + gap)))); }
+  else { cell = (w - 6 * gap) / 7; weeks = Math.max(1, Math.min(26, Math.floor((room + gap) / (cell + gap)))); if (weeks * (cell + gap) - gap > room) cell = (room - (weeks - 1) * gap) / weeks; }
+  const todayIndex = 3, startedWeeksAgo = 2;          // started two weeks ago on a Monday
+  const done = new Set([0, 1, 2, 4, 5, 7, 8, 9, 10, 11, 14, 15, 16]); // days since start
+  let rows = "";
+  for (let k = 0; k < weeks; k++) {
+    let line = "";
+    for (let d = 0; d < 7; d++) {
+      const fromStart = (k - (weeks - 1 - startedWeeksAgo)) * 7 + d;      // day index since the habit began
+      const future = k === weeks - 1 && d > todayIndex, counted = fromStart >= 0 && !future;
+      const isToday = k === weeks - 1 && d === todayIndex, isDone = counted && done.has(fromStart);
+      const box = counted ? `background:${isDone ? "#000" : "#fff"};outline:${isToday ? 2 * RULE : RULE}px solid #000;outline-offset:-${isToday ? 2 * RULE : RULE}px`
+        : `background:radial-gradient(circle, ${INK2} ${cell * .1}px, transparent ${cell * .1 + .5}px)`;
+      line += `<div style="width:${cell}px;height:${cell}px;${box};${d ? (across ? `margin-top:${gap}px` : `margin-left:${gap}px`) : ""}"></div>`;
+    }
+    rows += `<div style="display:flex;flex-direction:${across ? "column" : "row"};${k ? (across ? `margin-left:${gap}px` : `margin-top:${gap}px`) : ""}">${line}</div>`;
+  }
+  return `${head ? `<div style="display:flex;justify-content:space-between;height:${headH}px">${T(name, "LABEL")}${T("2d", "LABEL", { color: INK2 })}</div>` : ""}
+    <div style="height:${room}px;display:flex;align-items:center;justify-content:center"><div style="display:flex;flex-direction:${across ? "row" : "column"}">${rows}</div></div>`;
+};
+R.text = (o, w, h) => {
+  const text = (o.options || {}).text || "My reader";
+  if (o.style === "title") {
+    const px = grow(text, "TITLE", w, h, .95, .7);
+    return `<div style="height:100%;display:flex;align-items:center">${T(text, "TITLE", { px })}</div>`;
+  }
+  return `<div style="height:100%;display:flex;align-items:center;${o.style === "centre" ? "justify-content:center;text-align:center" : ""}">
+    <div style="font-size:${dp(15)}px;line-height:${dp(20)}px;font-weight:500;-webkit-line-clamp:4;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden">${esc(text)}</div></div>`;
+};
+R.app = (o, w, h) => {
+  const app = APPS[(o._index || 0) % 2];
+  const named = o.style === "named" && h >= dp(21) + dp(6) + dp(24);
+  const room = named ? h - dp(21) - dp(6) : h, size = Math.max(dp(16), Math.min(w * .7, room * .8));
+  return `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${dp(6)}px">${app.icon(size)}${named ? T(app.name, "APP_NAME", { align: "center", style: `width:${w}px` }) : ""}</div>`;
+};
+
+// ======================================================================= document and rules (same as the app's import)
 const $ = id => document.getElementById(id);
 const clone = v => JSON.parse(JSON.stringify(v));
-let doc = clone(TEMPLATES.bento);
-let page = 1, selected = -1;
-
-// ---------------------------------------------------------------- rules (same as the app's import)
-function dims() {
-  const g = doc.grid || {};
-  return { cols: g.columns ?? 4, rows: g.rows ?? 16, pages: Math.max(1, g.pages ?? 1) };
-}
+let doc = clone(TEMPLATES.bento), page = 1, selected = -1;
+function dims() { const g = doc.grid || {}; return { cols: g.columns ?? 4, rows: g.rows ?? 16, pages: Math.max(1, g.pages ?? 1) }; }
 function check(d) {
   const problems = [];
   if (!d || d.inkHomeLayout !== 1) problems.push({ i: -1, text: 'Needs "inkHomeLayout": 1.' });
@@ -293,12 +554,10 @@ function check(d) {
   });
   return problems;
 }
-/** Would widget i fit at this rectangle on its page? */
 function fits(i, x, y, w, h, p) {
   const { cols, rows } = dims();
   if (x < 0 || y < 0 || x + w > cols || y + h > rows) return false;
-  return !doc.widgets.some((o, j) => j !== i && (o.page ?? 1) === p &&
-    x < o.x + o.w && x + w > o.x && y < o.y + o.h && y + h > o.y);
+  return !doc.widgets.some((o, j) => j !== i && (o.page ?? 1) === p && x < o.x + o.w && x + w > o.x && y < o.y + o.h && y + h > o.y);
 }
 function firstFree(w, h, p) {
   const { cols, rows } = dims();
@@ -306,93 +565,98 @@ function firstFree(w, h, p) {
   return null;
 }
 
-// ---------------------------------------------------------------- drawing
-function gapPx() { return { none: 0, small: 6, large: 11 }[(doc.look || {}).gap || "none"] ?? 0; }
-function frame() {
-  const look = doc.look || {};
-  const top = look.pageBarTop === true || look.pageBarTop === "true";
-  const text = look.pageBar === "title" ? (look.pageBarTitle || "") : look.pageBar === "reading" ? "Today 12 / 30 min" : "";
-  const showBar = !!text || dims().pages > 1;
-  return { top, text, showBar };
+// ======================================================================= drawing the screen
+function look() { return doc.look || {}; }
+function bordersOn() { const b = look().borders; return b !== false && b !== "false"; }
+function gapPx() { return { none: 0, small: dp(8), large: dp(14) }[look().gap || "none"] ?? 0; }
+function geometry() {
+  const L = look(), { pages } = dims();
+  const top = L.pageBarTop === true || L.pageBarTop === "true";
+  const text = L.pageBar === "title" ? (L.pageBarTitle || "") : L.pageBar === "reading" ? `Today ${TODAY_MIN} / ${GOAL} min` : "";
+  const showBar = !!text || pages > 1;
+  let gridTop = SCREEN.top, gridBottom = SCREEN.h - SCREEN.bottomBare;
+  if (showBar && top) gridTop += SCREEN.bar + dp(6);
+  if (showBar && !top) gridBottom -= SCREEN.bar + dp(4);
+  return { top, text, showBar, gridTop, gridBottom, width: SCREEN.w - 2 * SCREEN.margin };
 }
-function rectOf(w) {
-  const { cols, rows } = dims(), gap = gapPx();
-  const inL = w.x > 0 ? gap / 2 : 0, inR = w.x + w.w < cols ? gap / 2 : 0, inT = w.y > 0 ? gap / 2 : 0, inB = w.y + w.h < rows ? gap / 2 : 0;
-  return { left: `calc(${w.x / cols * 100}% + ${inL}px)`, width: `calc(${w.w / cols * 100}% - ${inL + inR}px)`,
-           top: `calc(${w.y / rows * 100}% + ${inT}px)`, height: `calc(${w.h / rows * 100}% - ${inT + inB}px)` };
+/** Pixel rectangle of a widget, with the gap only on sides that face another cell. */
+function boxOf(w, geo) {
+  const { cols, rows } = dims(), g = gapPx(), H = geo.gridBottom - geo.gridTop;
+  const inL = w.x > 0 ? g / 2 : 0, inR = w.x + w.w < cols ? g / 2 : 0, inT = w.y > 0 ? g / 2 : 0, inB = w.y + w.h < rows ? g / 2 : 0;
+  const x0 = Math.floor(w.x * geo.width / cols), x1 = Math.floor((w.x + w.w) * geo.width / cols);
+  const y0 = Math.floor(w.y * H / rows), y1 = Math.floor((w.y + w.h) * H / rows);
+  return { left: x0 + inL, top: y0 + inT, width: x1 - x0 - inL - inR, height: y1 - y0 - inT - inB };
+}
+function statusBar() {
+  const wifi = `<svg width="${dp(18)}" height="${dp(18)}" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0" fill="none" stroke="#000" stroke-width="2.4"/><circle cx="12" cy="19.5" r="1.8"/></svg>`;
+  const menu = `<div style="width:${dp(44)}px;height:50px;display:flex;align-items:center;justify-content:center"><svg width="${dp(24)}" height="${dp(24)}" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="#000" stroke-width="2.2"/></svg></div>`;
+  $("status").innerHTML = `<div class="time">9:41 AM</div>${wifi}<div class="pct">100%</div>${batteryIcon(dp(18))}${menu}`;
+}
+function scaleScreen() { $("screen").style.transform = `scale(${$("viewport").clientWidth / SCREEN.w})`; }
+function widgetHTML(w, box, index) {
+  const kind = WIDGETS[w.type], own = (w.options || {}).borders;
+  const framed = own === "true" ? true : own === "false" ? false : bordersOn();
+  const compact = (w.options || {}).compact === "true";
+  const bleed = w.type === "photo";
+  let inset = framed ? RULE + (bleed ? 0 : dp(compact ? 4 : 8)) : 0;
+  inset = Math.min(inset, Math.min(box.width, box.height) / 8 | 0);
+  if (framed && bleed) inset = RULE;
+  const cw = box.width - 2 * inset, ch = box.height - 2 * inset;
+  const content = R[w.type]({ ...w, _index: index }, cw, ch);
+  return { framed, html: `<div class="body" style="left:${inset}px;top:${inset}px;width:${cw}px;height:${ch}px">${content}</div>` };
 }
 function render() {
   const { cols, rows, pages } = dims();
   page = Math.min(Math.max(1, page), pages);
-  const look = doc.look || {};
-  const bordersOn = look.borders !== false && look.borders !== "false";
-  const { top, text, showBar } = frame();
-  const bad = new Set(check(doc).map(p => p.i));
-
+  const geo = geometry(), bad = new Set(check(doc).map(p => p.i));
   const bar = $("bar");
-  bar.innerHTML = "";
-  bar.style.display = showBar ? "flex" : "none";
-  bar.style.justifyContent = text ? "flex-start" : "center";
-  bar.style.top = top ? "5.5%" : ""; bar.style.bottom = top ? "" : "1.5%";
-  if (text) { const s = document.createElement("span"); s.textContent = text; if (look.pageBar === "title") s.className = "title"; bar.append(s); }
-  if (pages > 1) bar.append(dotsFor(pages, false));
+  bar.innerHTML = ""; bar.style.display = geo.showBar ? "flex" : "none";
+  bar.style.justifyContent = geo.text ? "flex-start" : "center";
+  bar.style.top = geo.top ? `${SCREEN.top - dp(4)}px` : ""; bar.style.bottom = geo.top ? "" : `${SCREEN.bottomBare - 4}px`;
+  if (geo.text) bar.insertAdjacentHTML("beforeend", `<span class="${look().pageBar === "title" ? "title" : "reading"}">${esc(geo.text)}</span>`);
+  if (pages > 1) bar.insertAdjacentHTML("beforeend", `<span class="dots">${Array.from({ length: pages }, (_, n) => `<span class="dot${n + 1 === page ? " on" : ""}"><i></i></span>`).join("")}</span>`);
 
   const grid = $("grid");
-  grid.style.top = showBar && top ? "10.5%" : "6%";
-  grid.style.bottom = showBar && !top ? "6.5%" : "2.5%";
-  $("lines").style.backgroundSize = `${100 / cols}% ${100 / rows}%`;
+  grid.style.top = geo.gridTop + "px"; grid.style.height = (geo.gridBottom - geo.gridTop) + "px";
+  $("lines").style.backgroundSize = `${geo.width / cols}px ${(geo.gridBottom - geo.gridTop) / rows}px`;
   grid.querySelectorAll(".w").forEach(n => n.remove());
+  let appIndex = 0;
   doc.widgets.forEach((w, i) => {
-    const kind = WIDGETS[w.type];
-    if ((w.page ?? 1) !== page || !kind) return;
-    const own = (w.options || {}).borders;
-    const framed = own === "true" ? true : own === "false" ? false : bordersOn;
+    if ((w.page ?? 1) !== page || !WIDGETS[w.type]) return;
+    const box = boxOf(w, geo);
+    const { framed, html } = widgetHTML(w, box, w.type === "app" ? appIndex++ : 0);
     const el = document.createElement("div");
-    el.className = "w " + (framed ? "bordered" : "plain") + (i === selected ? " selected" : "");
-    Object.assign(el.style, rectOf(w));
-    if (bad.has(i)) el.style.background = "repeating-linear-gradient(45deg,#fff,#fff 6px,#f3dede 6px,#f3dede 12px)";
-    const label = (w.options && (w.options.name || w.options.text)) || kind.name;
-    el.innerHTML = `<div class="face"><span class="glyph"></span><b></b><small></small></div><div class="handle" title="Resize"></div>`;
-    el.querySelector(".glyph").textContent = kind.glyph;
-    el.querySelector("b").textContent = label;
-    el.querySelector("small").textContent = (w.style || kind.styles[0]);
+    el.className = "w " + (framed ? "bordered" : "plain") + (i === selected ? " selected" : "") + (bad.has(i) ? " bad" : "");
+    Object.assign(el.style, { left: box.left + "px", top: box.top + "px", width: box.width + "px", height: box.height + "px" });
+    el.innerHTML = html + `<div class="handle" title="Resize"></div>`;
     el.dataset.i = i;
     grid.append(el);
   });
-  const pd = $("pageDots"); pd.innerHTML = ""; pd.append(dotsFor(pages, true));
-  $("removePage").disabled = pages <= 1;
-  $("addPage").disabled = pages >= 9;
-  renderSheet();
-  syncLook();
+  $("pageDots").innerHTML = "";
+  for (let n = 1; n <= pages; n++) {
+    const d = document.createElement("span"); d.className = n === page ? "on" : ""; d.title = `Page ${n}`;
+    d.onclick = () => { page = n; selected = -1; render(); };
+    $("pageDots").append(d);
+  }
+  $("removePage").disabled = pages <= 1; $("addPage").disabled = pages >= 9;
+  renderSheet(); syncLook();
   if (!$("json").matches(":focus")) $("json").value = JSON.stringify(doc, null, 2);
   const list = $("problems"); list.innerHTML = "";
   check(doc).forEach(p => { const li = document.createElement("li"); li.textContent = p.text; list.append(li); });
 }
-function dotsFor(pages, clickable) {
-  const dots = document.createElement("span"); dots.className = "dots";
-  for (let n = 1; n <= pages; n++) {
-    const d = document.createElement("span"); d.className = "dot" + (n === page ? " on" : "");
-    if (clickable) { d.title = `Page ${n}`; d.onclick = () => { page = n; selected = -1; render(); }; }
-    dots.append(d);
-  }
-  return dots;
-}
 
-// ---------------------------------------------------------------- selected widget sheet
+// ======================================================================= selected widget sheet
 function renderSheet() {
-  const sheet = $("sheet");
-  const w = doc.widgets[selected];
+  const sheet = $("sheet"), w = doc.widgets[selected];
   if (!w || (w.page ?? 1) !== page) { sheet.classList.remove("open"); return; }
   const kind = WIDGETS[w.type];
   sheet.classList.add("open");
   $("sheetTitle").textContent = `${kind.name} · ${w.w} × ${w.h}`;
   const chips = $("styleChips"); chips.innerHTML = "";
-  kind.styles.forEach(s => {
+  if (kind.styles.length > 1) kind.styles.forEach(s => {
     const c = document.createElement("button"); c.type = "button"; c.className = "chip" + ((w.style || kind.styles[0]) === s ? " on" : "");
-    c.textContent = s; c.onclick = () => { w.style = s; render(); };
-    chips.append(c);
+    c.textContent = s; c.onclick = () => { w.style = s; render(); }; chips.append(c);
   });
-  if (kind.styles.length < 2) chips.innerHTML = "";
   const fields = $("sheetFields"); fields.innerHTML = "";
   const opts = Object.assign({}, kind.options || {}, { borders: { label: "Border", type: "select", values: ["default", "true", "false"], names: ["As set in Look", "On", "Off"] } });
   Object.entries(opts).forEach(([key, spec]) => {
@@ -403,43 +667,36 @@ function renderSheet() {
       input = document.createElement("select");
       spec.values.forEach((v, n) => { const o = document.createElement("option"); o.value = v; o.textContent = spec.names ? spec.names[n] : v; input.append(o); });
       input.value = (w.options || {})[key] ?? spec.values[0];
-      input.onchange = () => setOption(w, key, input.value, spec.values[0]);
+      input.onchange = () => setOption(w, key, input.value, spec.values[0], true);
     } else {
       input = document.createElement("input"); input.type = "text"; input.value = (w.options || {})[key] ?? "";
       input.placeholder = key === "name" ? "Habit" : "My reader";
-      input.oninput = () => { setOption(w, key, input.value.trim(), ""); redrawLabels(); };
+      input.oninput = () => setOption(w, key, input.value.trim(), "", false);
     }
-    input.id = "f-" + key;
-    row.append(label, input); fields.append(row);
+    input.id = "f-" + key; row.append(label, input); fields.append(row);
   });
 }
-function setOption(w, key, value, empty) {
+function setOption(w, key, value, empty, full) {
   w.options = w.options || {};
   if (value === empty || value === "") delete w.options[key]; else w.options[key] = value;
   if (!Object.keys(w.options).length) delete w.options;
-  render();
-}
-function redrawLabels() {
-  // Typing in the sheet updates the widget face without rebuilding the sheet under the cursor.
-  document.querySelectorAll("#grid .w").forEach(el => {
-    const w = doc.widgets[+el.dataset.i];
-    el.querySelector("b").textContent = (w.options && (w.options.name || w.options.text)) || WIDGETS[w.type].name;
-  });
-  if (!$("json").matches(":focus")) $("json").value = JSON.stringify(doc, null, 2);
+  if (full) render();
+  else { // Redraw the screen but keep the sheet (and the cursor in it) as it is.
+    const keep = renderSheet; renderSheet = () => {}; render(); renderSheet = keep;
+  }
 }
 $("deleteWidget").onclick = () => { if (selected >= 0) { doc.widgets.splice(selected, 1); selected = -1; render(); } };
 $("doneWidget").onclick = () => { selected = -1; render(); };
 
-// ---------------------------------------------------------------- drag to move, corner to resize
+// ======================================================================= drag to move, corner to resize
 let drag = null;
 $("grid").addEventListener("pointerdown", e => {
   const el = e.target.closest(".w");
-  if (!el) { selected = -1; render(); return; }
-  const i = +el.dataset.i, w = doc.widgets[i];
-  const box = $("grid").getBoundingClientRect(), { cols, rows } = dims();
+  if (!el) { if (selected >= 0) { selected = -1; render(); } return; }
+  const i = +el.dataset.i, w = doc.widgets[i], box = $("grid").getBoundingClientRect(), { cols, rows } = dims();
   drag = { i, mode: e.target.classList.contains("handle") ? "resize" : "move", startX: e.clientX, startY: e.clientY,
-           cw: box.width / cols, ch: box.height / rows, from: { x: w.x, y: w.y, w: w.w, h: w.h }, moved: false, el, to: null };
-  try { el.setPointerCapture(e.pointerId); } catch { /* synthetic or already-released pointer */ }
+           cw: box.width / cols, ch: box.height / rows, scale: box.width / geometry().width, from: { x: w.x, y: w.y, w: w.w, h: w.h }, moved: false, el, to: null };
+  try { el.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
   e.preventDefault();
 });
 $("grid").addEventListener("pointermove", e => {
@@ -450,50 +707,42 @@ $("grid").addEventListener("pointermove", e => {
   const w = doc.widgets[drag.i], kind = WIDGETS[w.type], f = drag.from, { cols, rows } = dims();
   let to;
   if (drag.mode === "move") {
-    to = { x: Math.max(0, Math.min(cols - f.w, f.x + Math.round(dx / drag.cw))),
-           y: Math.max(0, Math.min(rows - f.h, f.y + Math.round(dy / drag.ch))), w: f.w, h: f.h };
+    to = { x: Math.max(0, Math.min(cols - f.w, f.x + Math.round(dx / drag.cw))), y: Math.max(0, Math.min(rows - f.h, f.y + Math.round(dy / drag.ch))), w: f.w, h: f.h };
+    drag.el.style.transform = `translate(${dx / drag.scale}px, ${dy / drag.scale}px)`;
   } else {
     let nw = Math.max(kind.min[0], Math.min(cols - f.x, f.w + Math.round(dx / drag.cw)));
     let nh = Math.max(kind.min[1], Math.min(rows - f.y, f.h + Math.round(dy / drag.ch)));
-    if (kind.square) { const s = Math.min(Math.max(nw, nh), cols - f.x, rows - f.y); nw = nh = s; }
+    if (kind.square) nw = nh = Math.min(Math.max(nw, nh), cols - f.x, rows - f.y);
     to = { x: f.x, y: f.y, w: nw, h: nh };
   }
   drag.to = to;
-  const drop = $("drop");
-  Object.assign(drop.style, rectOf(to), { display: "block" });
+  const b = boxOf(to, geometry()), drop = $("drop");
+  Object.assign(drop.style, { left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px", display: "block" });
   drop.classList.toggle("bad", !fits(drag.i, to.x, to.y, to.w, to.h, w.page ?? 1));
-  if (drag.mode === "move") { drag.el.style.transform = `translate(${dx}px, ${dy}px)`; }
 });
 function endDrag() {
   if (!drag) return;
-  const { i, to, moved } = drag;
-  const w = doc.widgets[i];
-  $("drop").style.display = "none";
-  $("grid").classList.remove("editing");
-  drag = null;
+  const { i, to, moved } = drag, w = doc.widgets[i];
+  $("drop").style.display = "none"; $("grid").classList.remove("editing"); drag = null;
   if (!moved) { selected = selected === i ? -1 : i; render(); return; }
-  if (to && fits(i, to.x, to.y, to.w, to.h, w.page ?? 1)) Object.assign(w, to);
-  else toast("No room there");
-  selected = i;
-  render();
+  if (to && fits(i, to.x, to.y, to.w, to.h, w.page ?? 1)) Object.assign(w, to); else toast("No room there");
+  selected = i; render();
 }
 $("grid").addEventListener("pointerup", endDrag);
 $("grid").addEventListener("pointercancel", endDrag);
 document.addEventListener("keydown", e => {
-  if (selected < 0 || e.target.matches("input, textarea, select")) return;
+  if (selected < 0 || e.target.matches("input, textarea, select") || document.querySelector("dialog[open]")) return;
   if (e.key === "Delete" || e.key === "Backspace") { doc.widgets.splice(selected, 1); selected = -1; render(); e.preventDefault(); return; }
   const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (!step) return;
-  const w = doc.widgets[selected];
+  const w = doc.widgets[selected], kind = WIDGETS[w.type];
   const to = e.shiftKey ? { x: w.x, y: w.y, w: w.w + step[0], h: w.h + step[1] } : { x: w.x + step[0], y: w.y + step[1], w: w.w, h: w.h };
-  const kind = WIDGETS[w.type];
-  // Square widgets grow and shrink on both sides together.
   if (kind.square && e.shiftKey) to.w = to.h = w.w + step[0] + step[1];
   if (to.w >= kind.min[0] && to.h >= kind.min[1] && fits(selected, to.x, to.y, to.w, to.h, w.page ?? 1)) { Object.assign(w, to); render(); }
   e.preventDefault();
 });
 
-// ---------------------------------------------------------------- pages
+// ======================================================================= pages
 $("addPage").onclick = () => { const d = dims(); if (d.pages >= 9) return; doc.grid.pages = d.pages + 1; page = d.pages + 1; selected = -1; render(); };
 $("removePage").onclick = () => {
   const d = dims(); if (d.pages <= 1) return;
@@ -504,46 +753,45 @@ $("removePage").onclick = () => {
   doc.grid.pages = d.pages - 1; selected = -1; render();
 };
 
-// ---------------------------------------------------------------- add widget gallery
-Object.entries(WIDGETS).forEach(([type, kind]) => {
-  const card = document.createElement("button"); card.type = "button"; card.className = "card";
-  card.innerHTML = `<span class="glyph"></span><b></b><span></span>`;
-  card.querySelector(".glyph").textContent = kind.glyph;
-  card.querySelector("b").textContent = kind.name;
-  card.querySelector("span:last-child").textContent = kind.styles.join(" · ");
-  card.onclick = () => addWidget(type);
-  $("galleryCards").append(card);
-});
+// ======================================================================= add widget gallery (each card shows the real widget)
+function buildGallery() {
+  const cards = $("galleryCards"); cards.innerHTML = "";
+  Object.entries(WIDGETS).forEach(([type, kind]) => {
+    const card = document.createElement("button"); card.type = "button"; card.className = "card";
+    const sample = { type, style: kind.styles[0], x: 0, y: 0, w: kind.size[0], h: kind.size[1], options: type === "habit" ? { name: "Study" } : undefined };
+    const bw = 400, bh = 300, inset = RULE + dp(8);
+    const content = R[type](sample, bw - 2 * inset, bh - 2 * inset);
+    card.innerHTML = `<div class="mini"><div style="position:absolute;left:0;top:0;width:${bw}px;height:${bh}px;transform-origin:0 0;font-family:'Folio Sans',sans-serif;box-shadow:inset 0 0 0 2px #000">
+      <div style="position:absolute;inset:${inset}px;display:flex;flex-direction:column;overflow:hidden">${content}</div></div></div><b></b><span></span>`;
+    card.querySelector("b").textContent = kind.name;
+    card.querySelector("span").textContent = kind.styles.join(" · ");
+    card.onclick = () => addWidget(type);
+    cards.append(card);
+  });
+  requestAnimationFrame(() => document.querySelectorAll(".card .mini > div").forEach(m => { m.style.transform = `scale(${m.parentElement.clientWidth / 400})`; }));
+}
 function addWidget(type) {
   const kind = WIDGETS[type], { cols } = dims();
-  // Try the usual size, then smaller ones down to the minimum.
   let spot = null, w = 0, h = 0;
-  outer: for (let tw = Math.min(cols, kind.size[0]); tw >= kind.min[0]; tw--) {
-    for (let th = kind.size[1]; th >= kind.min[1]; th--) {
-      if (kind.square && tw !== th) continue;
-      spot = firstFree(tw, th, page);
-      if (spot) { w = tw; h = th; break outer; }
-    }
+  outer: for (let tw = Math.min(cols, kind.size[0]); tw >= kind.min[0]; tw--) for (let th = kind.size[1]; th >= kind.min[1]; th--) {
+    if (kind.square && tw !== th) continue;
+    spot = firstFree(tw, th, page); if (spot) { w = tw; h = th; break outer; }
   }
   $("gallery").close();
   if (!spot) { toast("No room on this page. Make space or add a page."); return; }
   const item = { type, style: kind.styles[0], page, x: spot.x, y: spot.y, w, h };
   if (type === "habit") item.options = { name: "Habit" };
   if (type === "text") item.options = { text: "My reader" };
-  doc.widgets.push(item);
-  selected = doc.widgets.length - 1;
-  render();
+  doc.widgets.push(item); selected = doc.widgets.length - 1; render();
 }
 
-// ---------------------------------------------------------------- look
+// ======================================================================= look, dialogs, templates, files
 function syncLook() {
-  const look = doc.look || {}, { cols, rows } = dims();
-  $("gap").value = look.gap || "none";
-  $("borders").value = String(look.borders !== false && look.borders !== "false");
-  $("pageBar").value = look.pageBar || "dots";
-  $("pageBarTop").value = String(look.pageBarTop === true || look.pageBarTop === "true");
-  if (!$("pageBarTitle").matches(":focus")) $("pageBarTitle").value = look.pageBarTitle || "";
-  $("pageBarTitle").disabled = (look.pageBar || "dots") !== "title";
+  const L = look(), { cols, rows } = dims();
+  $("gap").value = L.gap || "none"; $("borders").value = String(bordersOn());
+  $("pageBar").value = L.pageBar || "dots"; $("pageBarTop").value = String(L.pageBarTop === true || L.pageBarTop === "true");
+  if (!$("pageBarTitle").matches(":focus")) $("pageBarTitle").value = L.pageBarTitle || "";
+  $("pageBarTitle").disabled = (L.pageBar || "dots") !== "title";
   $("cols").value = cols; $("rows").value = rows;
   if (!$("layoutName").matches(":focus")) $("layoutName").value = doc.name || "";
 }
@@ -552,10 +800,8 @@ lookField("gap", "gap"); lookField("borders", "borders", v => v === "true"); loo
 lookField("pageBarTop", "pageBarTop", v => v === "true"); lookField("pageBarTitle", "pageBarTitle");
 $("cols").onchange = () => { doc.grid.columns = Math.max(3, Math.min(6, +$("cols").value)); render(); };
 $("rows").onchange = () => { doc.grid.rows = Math.max(4, Math.min(16, +$("rows").value)); render(); };
-$("layoutName").oninput = () => { doc.name = $("layoutName").value; redrawLabels(); };
-
-// ---------------------------------------------------------------- dialogs, templates, files
-$("openGallery").onclick = () => $("gallery").showModal();
+$("layoutName").oninput = () => { doc.name = $("layoutName").value; };
+$("openGallery").onclick = () => { $("gallery").showModal(); buildGallery(); };
 $("openLook").onclick = () => $("look").showModal();
 $("openFile").onclick = () => $("file").showModal();
 document.querySelectorAll("dialog").forEach(d => {
@@ -569,12 +815,11 @@ document.querySelectorAll("[data-template]").forEach(b => b.onclick = () => {
 function load(text) {
   const parsed = JSON.parse(text);
   if (parsed.inkHomeLayout !== 1) throw new Error('not an Ink Home layout ("inkHomeLayout": 1)');
-  parsed.widgets = parsed.widgets || [];
-  parsed.grid = Object.assign({ columns: 4, rows: 16, pages: 1 }, parsed.grid || {});
+  parsed.widgets = parsed.widgets || []; parsed.grid = Object.assign({ columns: 4, rows: 16, pages: 1 }, parsed.grid || {});
   doc = parsed; page = 1; selected = -1; render();
 }
 $("json").oninput = () => {
-  try { const parsed = JSON.parse($("json").value); parsed.widgets = parsed.widgets || []; parsed.grid = parsed.grid || { columns: 4, rows: 16, pages: 1 }; doc = parsed; selected = -1; render(); }
+  try { const p = JSON.parse($("json").value); p.widgets = p.widgets || []; p.grid = p.grid || { columns: 4, rows: 16, pages: 1 }; doc = p; selected = -1; render(); }
   catch (e) { const list = $("problems"); list.innerHTML = ""; const li = document.createElement("li"); li.textContent = "JSON: " + e.message; list.append(li); }
 };
 $("openJson").onclick = () => $("fileInput").click();
@@ -583,33 +828,30 @@ $("fileInput").onchange = async () => {
   try { load(await f.text()); toast(`Opened ${f.name}`); } catch (e) { toast("Couldn't open it: " + e.message); }
   $("fileInput").value = "";
 };
-function fileName() { return ((doc.name || "my-layout").trim().replace(/[^\w .-]/g, "") || "my-layout"); }
 $("download").onclick = () => {
   const problems = check(doc);
-  if (problems.length && !confirm(`${problems.length} widget problem${problems.length > 1 ? "s" : ""} (shown below). Those widgets are skipped on import. Download anyway?`)) return;
+  if (problems.length && !confirm(`${problems.length} problem${problems.length > 1 ? "s" : ""} (listed below). Those widgets are skipped on import. Download anyway?`)) return;
   if (!doc.name) doc.name = "My layout";
+  const name = (doc.name.trim().replace(/[^\w .-]/g, "") || "my-layout");
   const blob = new Blob([JSON.stringify(doc, null, 2) + "\n"], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fileName() + ".json"; a.click();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name + ".json"; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
-$("copy").onclick = async () => {
-  try { await navigator.clipboard.writeText(JSON.stringify(doc, null, 2)); toast("Copied"); }
-  catch { toast("Copy isn't allowed here; use Download"); }
-};
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(doc, null, 2)); toast("Copied"); } catch { toast("Copy isn't allowed here; use Download"); } };
 let toastTimer;
 function toast(text) { const t = $("toast"); t.textContent = text; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 1800); }
 
-// ---------------------------------------------------------------- reference
 $("catalog").innerHTML = Object.entries(WIDGETS).map(([k, v]) =>
-  `<tr><td><code>${k}</code></td><td>${v.name}</td><td>${v.styles.map(s => `<code>${s}</code>`).join(" ")}</td>` +
-  `<td>${v.min[0]} × ${v.min[1]}${v.square ? ", square" : ""}</td>` +
+  `<tr><td><code>${k}</code></td><td>${v.name}</td><td>${v.styles.map(s => `<code>${s}</code>`).join(" ")}</td><td>${v.min[0]} × ${v.min[1]}${v.square ? ", square" : ""}</td>` +
   `<td>${Object.entries(v.options || {}).map(([o, s]) => `<code>${o}</code>${s.values ? ": " + s.values.join(" | ") : ""}`).join("<br>") || "—"}</td></tr>`).join("");
 $("formatExample").textContent = JSON.stringify({ inkHomeLayout: 1, name: "Example", grid: { columns: 4, rows: 16, pages: 2 },
   look: { gap: "small", borders: true, pageBar: "title", pageBarTop: true, pageBarTitle: "My reader" },
-  widgets: [ { type: "current", style: "cover", page: 1, x: 0, y: 0, w: 4, h: 6 },
-             { type: "habit", style: "grid", page: 2, x: 0, y: 0, w: 2, h: 6, options: { name: "Study" } } ] }, null, 2);
+  widgets: [ { type: "current", style: "cover", page: 1, x: 0, y: 0, w: 4, h: 6 }, { type: "habit", style: "grid", page: 2, x: 0, y: 0, w: 2, h: 6, options: { name: "Study" } } ] }, null, 2);
 
-render();
+statusBar(); scaleScreen(); render();
+// Keep the 758 × 1024 screen fitted to the frame whenever the frame changes size.
+new ResizeObserver(scaleScreen).observe($("viewport"));
+document.fonts && document.fonts.ready.then(render);   // re-measure once Folio Sans has loaded
 </script>
 </body>
 </html>
