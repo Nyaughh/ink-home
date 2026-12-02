@@ -128,7 +128,10 @@ final class PhotoTile extends HomeTiles {
     static String describe(MainActivity host, String source) {
         if (source == null || source.isEmpty()) return host.getString(R.string.home_photo_none);
         File f = new File(source);
-        if (f.isDirectory()) return host.getString(R.string.home_photo_folder, f.getName(), folder(f).size());
+        if (f.isDirectory()) {
+            int count = folder(f).size();
+            return host.getResources().getQuantityString(R.plurals.home_photo_folder, count, f.getName(), count);
+        }
         return f.getName();
     }
 
@@ -154,8 +157,8 @@ final class PhotoTile extends HomeTiles {
                 row.setMinimumHeight(host.ink.dp(48));
                 row.setPadding(host.ink.dp(4), 0, host.ink.dp(4), 0);
                 row.setBackground(on ? host.ink.stroke(host.ink.PAPER, 8, host.ink.TEXT) : host.ink.pressable());
-                row.addView(host.ink.body(host.getString(R.string.home_photo_folder, folder.getKey().getName(),
-                        folder.getValue())), host.ink.weight(1));
+                row.addView(host.ink.body(host.getResources().getQuantityString(R.plurals.home_photo_folder,
+                        folder.getValue(), folder.getKey().getName(), folder.getValue())), host.ink.weight(1));
                 row.setOnClickListener(v -> { host.sheets.dismiss(); picked.accept(path); });
                 body.addView(row);
                 body.addView(host.ink.hair());

@@ -20,7 +20,10 @@
     <string name="home_photo_picture">Picture</string>
     <string name="home_photo_choose">Tap to choose a picture</string>
     <string name="home_photo_none">None</string>
-    <string name="home_photo_folder">%1$s · %2$d pictures</string>
+    <plurals name="home_photo_folder">
+        <item quantity="one">%1$s · %2$d picture</item>
+        <item quantity="other">%1$s · %2$d pictures</item>
+    </plurals>
     <string name="home_photo_folders">Folders: show a different picture over time</string>
     <string name="home_photo_change">Change picture</string>
     <string name="editor_page_of">Page %1$d of %2$d</string>

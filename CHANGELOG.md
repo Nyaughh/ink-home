@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.1 (2026-12-03)
+
+- The photo picker says "1 picture" for a folder with one picture.
+
 ## 2.3.0 (2026-12-03)
 
 - New Photo widget: show a picture from the tablet, or a folder that changes picture daily or hourly. Fill crops it to the card and Fit shows all of it. Choose the picture in the widget's details, or tap an empty Photo on Home.
