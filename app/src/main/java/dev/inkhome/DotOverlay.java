@@ -125,6 +125,7 @@ final class DotOverlay extends ContextWrapper implements InkDot.Actions {
         menu = null;
         remove(dot);
         dot = null;
+        dotKey = "";
         remove(flash);
         flash = null;
     }
@@ -139,32 +140,50 @@ final class DotOverlay extends ContextWrapper implements InkDot.Actions {
         return frame;
     }
 
+    /** Describes the tab's window; an unchanged tab stays put, since re-adding it leaves a ghost on e-ink. */
+    private String dotKey = "";
+
     void refresh() {
-        clear();
         if (!enabled(this)) {
+            clear();
             if (!shell) unavailable.run();
             return;
         }
-        if (shell && (foreground.isEmpty() || ShellService.dotHidden(this, foreground))) return;
-        if (!getSystemService(PowerManager.class).isInteractive()
-                || getSystemService(KeyguardManager.class).isKeyguardLocked()) return;
+        if ((shell && (foreground.isEmpty() || ShellService.dotHidden(this, foreground)))
+                || !getSystemService(PowerManager.class).isInteractive()
+                || getSystemService(KeyguardManager.class).isKeyguardLocked()) {
+            clear();
+            return;
+        }
         Store store = new Store(this);
-        folio = new Folio(overlay, store.textScale(), store.uiScale());
-        area = bounds();
-        rotation = display.getRotation();
+        Folio style = new Folio(overlay, store.textScale(), store.uiScale());
+        Rect bounds = bounds();
+        int turn = display.getRotation();
         int minTarget = Math.round(48 * getResources().getDisplayMetrics().density);
-        int hit = Math.max(minTarget, folio.u(48));
-        placement = params(Math.min(hit, area.width()),
-                Math.min(Math.max(hit, folio.u(size(this))), area.height()), 0);
-        int maxX = area.width() - placement.width;
-        int maxY = area.height() - placement.height;
-        DotPosition position = DotPosition.load(prefs(this), rotation, maxX, maxY, ballAvailable(this));
+        int hit = Math.max(minTarget, style.u(48));
+        WindowManager.LayoutParams p = params(Math.min(hit, bounds.width()),
+                Math.min(Math.max(hit, style.u(size(this))), bounds.height()), 0);
+        int maxX = bounds.width() - p.width;
+        int maxY = bounds.height() - p.height;
+        DotPosition position = DotPosition.load(prefs(this), turn, maxX, maxY, ballAvailable(this));
+        p.x = position.x;
+        p.y = position.y;
+        String key = bounds + "|" + turn + "|" + p.x + "," + p.y + "," + p.width + "x" + p.height
+                + "|" + size(this) + "|" + style.night + "|" + style.displayClass + "|" + style.accentIndex
+                + "|" + style.textScale + "|" + style.uiScale;
+        if (dot != null && dot.getParent() != null && key.equals(dotKey)) {
+            closeMenu();
+            return;
+        }
+        clear();
+        folio = style;
+        area = bounds;
+        rotation = turn;
+        placement = p;
         left = position.x < maxX / 2f;
-        placement.x = position.x;
-        placement.y = position.y;
         dot = new InkDot(folio, this);
         updateAppearance();
-        add(dot, placement);
+        if (add(dot, placement)) dotKey = key;
     }
 
     private void updateAppearance() {
@@ -200,6 +219,9 @@ final class DotOverlay extends ContextWrapper implements InkDot.Actions {
         windows.updateViewLayout(dot, placement);
         new DotPosition(placement.x, placement.y).save(prefs(this), rotation,
                 maxX, area.height() - placement.height);
+        // The wide drag handle shrinks back to the thin tab; clear what it leaves behind.
+        InkDot moved = dot;
+        main.postDelayed(() -> { if (dot == moved) Epd.requestGentleRefresh(moved); }, 150);
     }
 
     private void closeMenu() {

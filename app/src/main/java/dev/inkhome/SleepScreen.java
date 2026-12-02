@@ -71,8 +71,9 @@ final class SleepScreen {
         tp.setTextAlign(Paint.Align.CENTER);
         tp.setColor(Color.BLACK);
         if (book != null) {
-            float left = (width - 236) / 2;
-            RectF cover = new RectF(left, 74, left + 236, 74 + 236 * 10f / 7);
+            float coverWidth = 300;
+            float left = (width - coverWidth) / 2;
+            RectF cover = new RectF(left, 56, left + coverWidth, 56 + coverWidth * 10f / 7);
             cv.drawBitmap(Covers.get(c, book, realCovers), null, cover, greyPaint());
             Paint edge = new Paint();
             edge.setStyle(Paint.Style.STROKE);
@@ -104,7 +105,7 @@ final class SleepScreen {
             y += 22;
             cv.drawRect(left, y + 2, cover.right, y + 2 + 1 / scale, tp);
             float progress = Math.min(1, Math.max(0, book.progress));
-            cv.drawRect(left, y, left + 236 * progress, y + 5, tp);
+            cv.drawRect(left, y, left + coverWidth * progress, y + 5, tp);
             tp.setTypeface(Type.sans(c, 600));
             tp.setTextSize(13);
             CharSequence line = TextUtils.ellipsize(detail, tp, lineWidth, TextUtils.TruncateAt.END);
@@ -114,9 +115,6 @@ final class SleepScreen {
             tp.setTextSize(24);
             cv.drawText(c.getString(R.string.service_ui_sleeping), width / 2, height / 2, tp);
         }
-        tp.setTypeface(Type.sans(c, 500));
-        tp.setTextSize(13);
-        cv.drawText(c.getString(R.string.service_ui_ink_home_asleep), width / 2, height - 26 - tp.descent(), tp);
         return save(c, out);
     }
 

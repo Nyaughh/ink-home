@@ -501,7 +501,7 @@ public class MainActivity extends Activity {
                 // Home redraws from these on return; lastLoad is left alone so it still refreshes.
                 books = found;
                 stats = st;
-                updateSleepPicture(false);
+                updateSleepPicture(false, true);
             });
         });
     }
@@ -2100,7 +2100,27 @@ public class MainActivity extends Activity {
 
     // ================================================================== sleep screen
 
-    void updateSleepPicture(boolean force) {
+    void updateSleepPicture(boolean force) { updateSleepPicture(force, false); }
+
+    /** Boox shows a "set successfully" notice for every hand-off, so they are spaced out while a book is open. */
+    private static final long QUIET_HAND_OFF_MS = 15 * 60_000L;
+    private boolean sleepHandOffPending;
+    private long lastSleepHandOff;
+    private String sleepHandOffBook = "";
+
+    private void handOffSleep(String book, boolean background) {
+        if (!sleepHandOffPending) return;
+        if (!OnyxSleep.present(this)) { sleepHandOffPending = false; return; }
+        long now = System.currentTimeMillis();
+        if (background && book.equals(sleepHandOffBook) && now - lastSleepHandOff < QUIET_HAND_OFF_MS) return;
+        // Not taken while the screen is off; it stays pending for the next update.
+        if (!OnyxSleep.apply(this, SleepScreen.file(this))) return;
+        sleepHandOffPending = false;
+        sleepHandOffBook = book;
+        lastSleepHandOff = now;
+    }
+
+    void updateSleepPicture(boolean force, boolean background) {
         String mode = store.sleepMode();
         if ("off".equals(mode) || !hasFileAccess()) return;
         SleepSize size = SleepScreen.panel(this);
@@ -2126,7 +2146,11 @@ public class MainActivity extends Activity {
         boolean real = store.realCovers();
         String sig = size.key() + "|" + (b == null ? "none" : b.key() + b.title + b.author
                 + Covers.pending(this, b) + real + b.progress + detail);
-        if (!force && sig.equals(sleepSignature) && SleepScreen.file(this).isFile()) return;
+        final String bookKey = b == null ? "none" : b.key();
+        if (!force && sig.equals(sleepSignature) && SleepScreen.file(this).isFile()) {
+            handOffSleep(bookKey, background);
+            return;
+        }
         sleepSignature = sig;
         final String caption = detail;
         io.execute(() -> {
@@ -2134,9 +2158,11 @@ public class MainActivity extends Activity {
             boolean ok = SleepScreen.writeBook(this, size, b, real, caption);
             if (ok) store.setSleepFileMode("book");
             ui.post(() -> {
-                // A picture Boox did not take (panel off) is offered again at the next update.
-                boolean pending = ok && OnyxSleep.present(this) && !OnyxSleep.apply(this, SleepScreen.file(this));
-                if ((!ok || pending) && sig.equals(sleepSignature)) sleepSignature = "";
+                if (ok) {
+                    sleepHandOffPending = true;
+                    handOffSleep(bookKey, background);
+                }
+                if (!ok && sig.equals(sleepSignature)) sleepSignature = "";
                 if ("sleep".equals(sub)) render();
             });
         });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.2 (2026-12-02)
+
+- On Boox, the "set successfully" notice no longer appears as you read. While a book is open, the sleep screen is handed to Boox when you change books and at most every 15 minutes, and again when you return Home.
+- The book sleep screen has a larger cover and no longer shows "Ink Home · asleep".
+- Refresh edge stays in place when you switch apps instead of being redrawn, which could leave a faint square on e-ink. A drag also cleans up after itself.
+
 ## 2.1.1 (2026-12-02)
 
 - On Boox, the sleep screen follows your progress while a book is still open. It updates a few seconds after a page turn in the built-in reader, and within a minute in other readers, so you no longer need to close the book before sleeping.

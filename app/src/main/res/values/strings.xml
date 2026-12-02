@@ -653,7 +653,6 @@
     <string name="service_ui_ink_dot_clean_screen">Refresh edge. Clean screen</string>
     <string name="service_ui_ink_dot_is_on">Refresh edge is on</string>
     <string name="service_ui_ink_home">Ink Home</string>
-    <string name="service_ui_ink_home_asleep">Ink Home · asleep</string>
     <string name="service_ui_install_failed">Update didn\'t install</string>
     <string name="service_ui_install_failed_reason">Update didn\'t install: %1$s</string>
     <string name="service_ui_loading_recent_apps">Loading recent apps…</string>
