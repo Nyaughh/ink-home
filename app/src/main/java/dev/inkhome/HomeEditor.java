@@ -258,18 +258,95 @@ final class HomeEditor {
             picks.add(() -> reset(preset.layout, preset.look, true));
             if (i == 0) {
                 labels.add(label(R.string.editor_preset_reading));
-                picks.add(() -> reset(HomeLayout.preset(host), null, false));
+                picks.add(() -> reset(HomeLayout.preset(host), LayoutPresets.readingLook(), false));
             }
         }
         if (builtIn.isEmpty()) {
             labels.add(label(R.string.editor_preset_reading));
-            picks.add(() -> reset(HomeLayout.preset(host), null, false));
+            picks.add(() -> reset(HomeLayout.preset(host), LayoutPresets.readingLook(), false));
+        }
+        List<java.io.File> saved = savedPresets();
+        for (java.io.File file : saved) {
+            labels.add(label(R.string.editor_preset_saved, presetName(file)));
+            picks.add(() -> {
+                try {
+                    LayoutPresets.Preset preset = LayoutPresets.parse(read(file));
+                    reset(preset.layout, preset.look, true);
+                } catch (Exception e) {
+                    host.toast(label(R.string.editor_import_failed, e.getMessage()));
+                }
+            });
+        }
+        labels.add(label(R.string.editor_save_preset));
+        picks.add(this::savePreset);
+        if (!saved.isEmpty()) {
+            labels.add(label(R.string.editor_remove_preset));
+            picks.add(() -> removePreset(saved));
         }
         labels.add(label(R.string.editor_import));
         picks.add(this::importLayout);
         labels.add(label(R.string.editor_export));
         picks.add(this::exportLayout);
         host.choose(label(R.string.editor_presets_title), labels.toArray(new String[0]), -1, i -> picks.get(i).run());
+    }
+
+    /** Layouts saved as presets live inside the app, so saving needs no file access. */
+    private java.io.File presetsFolder() {
+        return new java.io.File(host.getFilesDir(), "presets");
+    }
+
+    private List<java.io.File> savedPresets() {
+        List<java.io.File> files = new ArrayList<>();
+        java.io.File[] found = presetsFolder().listFiles((d, name) -> name.endsWith(".json"));
+        if (found != null) files.addAll(java.util.Arrays.asList(found));
+        files.sort((x, y) -> Long.compare(x.lastModified(), y.lastModified()));
+        return files;
+    }
+
+    private static String read(java.io.File file) throws java.io.IOException {
+        return new String(java.nio.file.Files.readAllBytes(file.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private static String presetName(java.io.File file) {
+        try {
+            String name = new org.json.JSONObject(read(file)).optString("name", "");
+            if (!name.isEmpty()) return name;
+        } catch (Exception ignored) { }
+        return file.getName().replaceFirst("\\.json$", "");
+    }
+
+    private java.util.Map<String, String> draftLook() {
+        return pendingLook != null ? pendingLook : LayoutPresets.look(host.store);
+    }
+
+    /** Saves the draft, with its look, to the Presets list; the same name replaces the older one. */
+    private void savePreset() {
+        java.util.Set<String> taken = new java.util.HashSet<>();
+        for (java.io.File file : savedPresets()) taken.add(presetName(file));
+        String suggestion = label(R.string.editor_export_default);
+        for (int n = 2; taken.contains(suggestion); n++) suggestion = label(R.string.editor_export_default) + " " + n;
+        host.sheets.prompt(label(R.string.editor_export_name), suggestion, name -> {
+            String title = name.trim();
+            String fileName = title.replaceAll("[^\\p{L}\\p{N} ._-]", "").trim();
+            if (fileName.isEmpty()) fileName = "layout";
+            java.io.File folder = presetsFolder();
+            try {
+                if (!folder.isDirectory() && !folder.mkdirs()) throw new java.io.IOException(folder.getPath());
+                java.nio.file.Files.write(new java.io.File(folder, fileName + ".json").toPath(),
+                        LayoutPresets.export(draft, title, draftLook()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                host.toast(label(R.string.editor_preset_saved_toast, title));
+            } catch (Exception e) {
+                host.toast(label(R.string.editor_export_failed, e.getMessage()));
+            }
+        });
+    }
+
+    private void removePreset(List<java.io.File> saved) {
+        String[] names = new String[saved.size()];
+        for (int i = 0; i < names.length; i++) names[i] = presetName(saved.get(i));
+        host.choose(label(R.string.editor_remove_preset), names, -1, i -> {
+            if (saved.get(i).delete()) host.toast(label(R.string.editor_preset_removed, names[i]));
+        });
     }
 
     /** Where exported layouts go, and the first place imports look. */
@@ -318,8 +395,7 @@ final class HomeEditor {
             java.io.File file = new java.io.File(folder, fileName + ".json");
             try {
                 if (!folder.isDirectory() && !folder.mkdirs()) throw new java.io.IOException(folder.getPath());
-                java.util.Map<String, String> look = pendingLook != null ? pendingLook : LayoutPresets.look(host.store);
-                java.nio.file.Files.write(file.toPath(), LayoutPresets.export(draft, title, look)
+                java.nio.file.Files.write(file.toPath(), LayoutPresets.export(draft, title, draftLook())
                         .getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 host.toast(label(R.string.editor_exported, file.getAbsolutePath()));
             } catch (Exception e) {

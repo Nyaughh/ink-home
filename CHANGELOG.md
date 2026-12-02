@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.0 (2026-12-02)
+
+- Presets: Save this layout as a preset keeps it in the Presets list, with its look. Remove a saved preset deletes one. Export to a file is still there for sharing.
+- The Reading preset is borderless with no gaps, keeps the app bar at the bottom, and leaves the clock out of the top bar. Bento puts the apps in the top bar's ☰ menu and shows the time.
+- The Favourites heading shows above a full-width row of apps again.
+- Tap the Up next heading to open the library.
+
 ## 2.6.1 (2026-12-02)
 
 - A new install asks which Home to start with: Bento, or the one-page Reading layout.

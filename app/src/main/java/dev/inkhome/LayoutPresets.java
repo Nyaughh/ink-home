@@ -163,6 +163,20 @@ final class LayoutPresets {
         look.put("pageBar", store.pageBar());
         look.put("pageBarTop", String.valueOf(store.pageBarTop()));
         look.put("pageBarTitle", store.pageBarTitle());
+        look.put("dock", store.dockInTopBar() ? "menu" : "bottom");
+        look.put("topBarTime", String.valueOf(store.topBarShows("time")));
+        return look;
+    }
+
+    /** The reading layout's look: no gaps or borders, apps in a bottom bar, no clock in the top bar. */
+    static Map<String, String> readingLook() {
+        Map<String, String> look = new LinkedHashMap<>();
+        look.put("gap", "none");
+        look.put("borders", "false");
+        look.put("pageBar", "dots");
+        look.put("pageBarTop", "false");
+        look.put("dock", "bottom");
+        look.put("topBarTime", "false");
         return look;
     }
 
@@ -175,5 +189,11 @@ final class LayoutPresets {
         if (bar != null && Arrays.asList("dots", "title", "reading").contains(bar)) store.setPageBar(bar);
         if (look.containsKey("pageBarTop")) store.setPageBarTop(Boolean.parseBoolean(look.get("pageBarTop")));
         if (look.containsKey("pageBarTitle")) store.setPageBarTitle(look.get("pageBarTitle"));
+        String dock = look.get("dock");
+        if ("menu".equals(dock) || "bottom".equals(dock)) {
+            store.setDockInTopBar("menu".equals(dock));
+            if ("menu".equals(dock)) store.setStatusBar(true);
+        }
+        if (look.containsKey("topBarTime")) store.setTopBarShows("time", Boolean.parseBoolean(look.get("topBarTime")));
     }
 }

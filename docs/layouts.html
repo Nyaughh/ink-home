@@ -370,7 +370,7 @@ const TEMPLATES = {
   blank: { inkHomeLayout: 1, name: "My layout", grid: { columns: 4, rows: 16, pages: 1 },
            look: { gap: "small", borders: true, pageBar: "dots", pageBarTop: false, pageBarTitle: "" }, widgets: [] },
   // The app's default (assets/layouts/bento-two-pages.json).
-  bento: { inkHomeLayout: 1, name: "Bento", grid: { columns: 4, rows: 16, pages: 2 }, look: { gap: "small", borders: true, pageBar: "dots", pageBarTop: false },
+  bento: { inkHomeLayout: 1, name: "Bento", grid: { columns: 4, rows: 16, pages: 2 }, look: { gap: "small", borders: true, pageBar: "dots", pageBarTop: false, dock: "menu", topBarTime: true },
     widgets: [
       { type: "current", style: "cover", page: 1, x: 0, y: 0, w: 3, h: 6 },
       { type: "app", style: "icon", page: 1, x: 3, y: 0, w: 1, h: 3 }, { type: "app", style: "icon", page: 1, x: 3, y: 3, w: 1, h: 3 },
@@ -384,7 +384,7 @@ const TEMPLATES = {
       { type: "photo", style: "fill", page: 2, x: 2, y: 6, w: 1, h: 3 }, { type: "app", style: "icon", page: 2, x: 3, y: 6, w: 1, h: 3 },
       { type: "photo", style: "fill", page: 2, x: 0, y: 9, w: 4, h: 7 } ] },
   // The original reading layout (HomeLayout.readingPreset on a C69).
-  reading: { inkHomeLayout: 1, name: "Reading", grid: { columns: 4, rows: 16, pages: 1 }, look: { gap: "none", borders: false, pageBar: "dots", pageBarTop: false },
+  reading: { inkHomeLayout: 1, name: "Reading", grid: { columns: 4, rows: 16, pages: 1 }, look: { gap: "none", borders: false, pageBar: "dots", pageBarTop: false, dock: "bottom", topBarTime: false },
     widgets: [
       { type: "current", style: "cover", page: 1, x: 0, y: 0, w: 4, h: 6 },
       { type: "next", style: "list", page: 1, x: 0, y: 6, w: 4, h: 7 },

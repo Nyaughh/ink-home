@@ -33,7 +33,10 @@ final class FavoriteAppsTile extends HomeTiles {
         head.measure(View.MeasureSpec.makeMeasureSpec(availableWidth, View.MeasureSpec.EXACTLY), 0);
         int remaining = height;
         if (naturalHeight() || height >= head.getMeasuredHeight() + ink.dp(36)
-                && roomForHeading(head.getMeasuredHeight()) && availableWidth >= ink.dp(140)) {
+                && (roomForHeading(head.getMeasuredHeight())
+                    // A full-width row of apps keeps its heading when one row of icons still fits under it.
+                    || !vertical && item.w >= 3 && height >= head.getMeasuredHeight() + ink.dp(56))
+                && availableWidth >= ink.dp(140)) {
             tile.addView(head);
             remaining -= head.getMeasuredHeight();
         }

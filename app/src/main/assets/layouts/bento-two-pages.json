@@ -2,7 +2,7 @@
   "inkHomeLayout": 1,
   "name": "Bento",
   "grid": { "columns": 4, "rows": 16, "pages": 2 },
-  "look": { "gap": "small", "borders": true, "pageBar": "dots", "pageBarTop": false },
+  "look": { "gap": "small", "borders": true, "pageBar": "dots", "pageBarTop": false, "dock": "menu", "topBarTime": true },
   "widgets": [
     { "type": "current",  "style": "cover",     "page": 1, "x": 0, "y": 0,  "w": 3, "h": 6 },
     { "type": "app",      "style": "icon",      "page": 1, "x": 3, "y": 0,  "w": 1, "h": 3 },

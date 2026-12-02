@@ -20,7 +20,12 @@
     <string name="editor_presets">Presets</string>
     <string name="editor_presets_title">Choose a layout</string>
     <string name="editor_import">Import from file…</string>
-    <string name="editor_export">Export this layout…</string>
+    <string name="editor_export">Export to a file to share…</string>
+    <string name="editor_save_preset">Save this layout as a preset…</string>
+    <string name="editor_remove_preset">Remove a saved preset…</string>
+    <string name="editor_preset_saved">%1$s (saved)</string>
+    <string name="editor_preset_saved_toast">Saved %1$s to Presets</string>
+    <string name="editor_preset_removed">Removed %1$s</string>
     <string name="editor_import_none">No layout files yet. Put a .json layout in %1$s or Download, then try again.</string>
     <string name="editor_import_skipped">Imported. Skipped %1$d: %2$s</string>
     <string name="editor_import_failed">Couldn\'t import: %1$s</string>

@@ -50,6 +50,7 @@ final class NextBooksTile extends HomeBookTile {
         TextView head = label(a.getString(R.string.launcher_up_next), TypeScale.LABEL, 1);
         int headHeight = measuredHeight(head, innerWidth);
         if (remaining >= headHeight + ink.dp(list ? 44 : 56) && roomForHeading(headHeight)) {
+            if (!preview) head.setOnClickListener(v -> a.go(MainActivity.Screen.LIBRARY));
             tile.addView(head);
             remaining -= headHeight;
         }

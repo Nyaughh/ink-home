@@ -24,14 +24,9 @@ import java.util.UUID;
 final class HomeLayout {
     static final String CHOICE_PENDING = "homeChoicePending";
 
-    /** Replaces Home with the reading layout and its plain look (no gaps or borders). */
+    /** Replaces Home with the reading layout and its look. */
     static void useReading(MainActivity host) {
-        java.util.Map<String, String> look = new java.util.HashMap<>();
-        look.put("gap", "none");
-        look.put("borders", "false");
-        look.put("pageBar", "dots");
-        look.put("pageBarTop", "false");
-        LayoutPresets.applyLook(host.store, look);
+        LayoutPresets.applyLook(host.store, LayoutPresets.readingLook());
         preset(host).save(host);
     }
 

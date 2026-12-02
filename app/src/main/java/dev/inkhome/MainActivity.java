@@ -1382,7 +1382,13 @@ public class MainActivity extends Activity {
     /** Page whole rows in the space between the hero and favorites. */
     View homeBookList(String key, List<Library.Book> list) {
         LinearLayout head = ink.row();
-        head.addView(ink.text(getString(R.string.launcher_up_next), TypeScale.LABEL, ink.TEXT), ink.weight(1));
+        TextView title = ink.text(getString(R.string.launcher_up_next), TypeScale.LABEL, ink.TEXT);
+        // The heading opens the library.
+        title.setBackground(ink.pressable());
+        title.setMinHeight(ink.dp(40));
+        title.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        title.setOnClickListener(v -> go(Screen.LIBRARY));
+        head.addView(title, ink.weight(1));
         View listView = cells(key, head, list.size(), 0, 52, i -> homeBookRow(list.get(i)));
         listView.setTag("list");
         return listView;

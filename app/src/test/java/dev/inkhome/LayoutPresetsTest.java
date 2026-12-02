@@ -31,6 +31,10 @@ public class LayoutPresetsTest {
         assertEquals(9, two.layout.on(0).size());
         assertEquals(6, two.layout.on(1).size());
         assertEquals("small", two.look.get("gap"));
+        assertEquals("menu", two.look.get("dock"));
+        assertEquals("true", two.look.get("topBarTime"));
+        assertEquals("bottom", LayoutPresets.readingLook().get("dock"));
+        assertEquals("false", LayoutPresets.readingLook().get("borders"));
     }
 
     @Test public void exportRoundTripsAndKeepsPrivateThingsOut() throws Exception {
