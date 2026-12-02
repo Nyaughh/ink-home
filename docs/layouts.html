@@ -974,6 +974,18 @@ $("formatExample").textContent = JSON.stringify({ inkHomeLayout: 1, name: "Examp
   look: { gap: "small", borders: true, pageBar: "title", pageBarTop: true, pageBarTitle: "My reader" },
   widgets: [ { type: "current", style: "cover", page: 1, x: 0, y: 0, w: 4, h: 6 }, { type: "habit", style: "grid", page: 2, x: 0, y: 0, w: 2, h: 6, options: { name: "Study" } } ] }, null, 2);
 
+// Capture mode for the website's screenshots: ?shot=bento|two|blank&page=N draws only the screen, at 1:1.
+const shot = new URLSearchParams(location.search);
+if (TEMPLATES[shot.get("shot")]) {
+  doc = clone(TEMPLATES[shot.get("shot")]); page = +shot.get("page") || 1;
+  const s = document.createElement("style");
+  s.textContent = `body > *:not(.workspace) { display: none !important; } .workspace { background: #fff !important; border: 0; }
+    .workspace::before, .intro, .side, .toolbar, .pager { display: none !important; }
+    .ws { display: block; padding: 0; max-width: none; } .stage { width: 758px; animation: none; }
+    .device { width: 758px; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: #fff; } .viewport { border-radius: 0; }`;
+  document.head.append(s);
+  scaleScreen = () => { $("screen").style.transform = "none"; };
+}
 statusBar(); scaleScreen(); render();
 // Keep the 758 × 1024 screen fitted to the frame whenever the frame changes size.
 new ResizeObserver(scaleScreen).observe($("viewport"));
