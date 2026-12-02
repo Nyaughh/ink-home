@@ -49,6 +49,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.StatFs;
 import android.os.StrictMode;
 import android.provider.Settings;
@@ -233,6 +234,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        stopBackgroundListening();
         DotService.resume(this);
         refreshController.resume();
         applySystemBar();
@@ -346,10 +348,16 @@ public class MainActivity extends Activity {
         try { unregisterReceiver(systemEvents); } catch (Exception ignored) { }
         try { unregisterReceiver(packageEvents); } catch (Exception ignored) { }
         Notifs.setListener(null);
+        IntentFilter bg = new IntentFilter(Intent.ACTION_TIME_TICK);
+        bg.addAction(READING);
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(backgroundEvents, bg, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(backgroundEvents, bg);
+        backgroundListening = true;
     }
 
     @Override
     protected void onDestroy() {
+        stopBackgroundListening();
         homeEditor.discard();
         sheets.close();
         refreshController.close();
@@ -457,6 +465,46 @@ public class MainActivity extends Activity {
                 refreshData(0);
         }
     };
+
+    /** Sent by the built-in reader shortly after a page turn. */
+    static final String READING = "dev.inkhome.action.READING";
+    private boolean backgroundListening;
+
+    /**
+     * While another app or the reader is in front, keeps the sleep picture current. Boox only
+     * accepts the picture while the screen is on, so it has to be handed over before sleep.
+     */
+    private final BroadcastReceiver backgroundEvents = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { refreshSleepInBackground(); }
+    };
+
+    private void stopBackgroundListening() {
+        if (!backgroundListening) return;
+        backgroundListening = false;
+        try { unregisterReceiver(backgroundEvents); } catch (Exception ignored) { }
+    }
+
+    /** Re-reads progress for the known books (no storage walk) and updates the sleep picture. */
+    private void refreshSleepInBackground() {
+        if (loading || !booksLoaded || books.isEmpty() || !"book".equals(store.sleepMode()) || !hasFileAccess()) return;
+        PowerManager power = getSystemService(PowerManager.class);
+        if (power != null && !power.isInteractive()) return;
+        loading = true;
+        final List<File> known = new ArrayList<>();
+        for (Library.Book b : books) known.add(b.file);
+        io.execute(() -> {
+            List<Library.Book> found = Library.load(this, store, known);
+            Stats st = Stats.refresh(this, store);
+            ui.post(() -> {
+                loading = false;
+                if (isDestroyed()) return;
+                // Home redraws from these on return; lastLoad is left alone so it still refreshes.
+                books = found;
+                stats = st;
+                updateSleepPicture(false);
+            });
+        });
+    }
 
     private final BroadcastReceiver packageEvents = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { loadApps(); render(); }

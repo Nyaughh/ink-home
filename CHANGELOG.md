@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1 (2026-12-02)
+
+- On Boox, the sleep screen follows your progress while a book is still open. It updates a few seconds after a page turn in the built-in reader, and within a minute in other readers, so you no longer need to close the book before sleeping.
+
 ## 2.1.0 (2026-12-02)
 
 - On Boox, the sleep screen picture is set automatically and follows your reading progress. There is no longer a step in Boox Storage. The picture now lives directly in Pictures.

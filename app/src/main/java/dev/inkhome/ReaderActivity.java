@@ -169,6 +169,7 @@ public class ReaderActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        ui.removeCallbacks(notifyHome);
         sheets.close();
         refreshController.close();
         super.onDestroy();
@@ -342,7 +343,13 @@ public class ReaderActivity extends Activity {
         if (loading || book == null || layout == null || file == null) return;
         float p = book.progress(chapter, chapterFraction());
         store.setReaderPosition(file.getAbsolutePath(), chapter, pendingOffset, p);
+        // Lets Home refresh the sleep picture while the screen is still on.
+        ui.removeCallbacks(notifyHome);
+        ui.postDelayed(notifyHome, 4_000);
     }
+
+    private final Runnable notifyHome = () ->
+            sendBroadcast(new Intent(MainActivity.READING).setPackage(getPackageName()));
 
     // ================================================================== drawing
 
