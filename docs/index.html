@@ -3,163 +3,261 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ink Home · A reading-first Android launcher</title>
+<title>Ink Home · The home screen built for reading</title>
 <meta name="description" content="A calm, reading-first home screen for e-ink Android tablets.">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --paper: #f3f2ee;
-    --ink: #141414;
-    --grey: #5c5c5c;
-    --faint: #595753;
-    --rule: #cfcdc6;
-    --bezel: #2a2a2a;
+    --bg: #ffffff; --fg: #0a0a0a; --muted: #666666; --faint: #8f8f8f;
+    --line: #eaeaea; --line-strong: #d4d4d4; --subtle: #fafafa; --card: #ffffff;
+    --code: #f6f6f6; --grid: rgba(0,0,0,.045); --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
+    --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0a0a0a; --fg: #ededed; --muted: #a1a1a1; --faint: #737373; --line: #232323; --line-strong: #333;
+            --subtle: #111111; --card: #0f0f0f; --code: #141414; --grid: rgba(255,255,255,.05); --shadow: 0 0 0 1px rgba(255,255,255,.02), 0 8px 30px rgba(0,0,0,.6); }
   }
   * { box-sizing: border-box; }
-  html { background: var(--paper); }
-  body {
-    margin: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font: 17px/1.6 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-  main { max-width: 940px; margin: 0 auto; padding: 72px 20px 48px; }
-  h1, h2 { font-family: inherit; font-weight: 700; letter-spacing: -0.01em; }
-  h1 { font-size: 52px; line-height: 1.05; margin: 0 0 14px; }
-  h2 { font-size: 26px; margin: 0 0 14px; }
-  p { margin: 0 0 14px; }
-  a { color: var(--ink); text-underline-offset: 3px; text-decoration-thickness: 1px; }
-  .lede { font-size: 21px; color: var(--grey); max-width: 34ch; }
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 28px 0 10px; }
-  .button {
-    display: inline-block; padding: 12px 20px; border: 1.5px solid var(--ink); border-radius: 8px;
-    background: var(--ink); color: var(--paper); text-decoration: none; font-weight: 600;
-  }
-  .button.ghost { background: transparent; color: var(--ink); }
-  .meta { color: var(--faint); font-size: 14px; }
-  hr { border: 0; border-top: 1px solid var(--rule); margin: clamp(48px, 7vw, 76px) 0; }
+  html { background: var(--bg); scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  a { color: inherit; }
+  code, pre { font-family: var(--mono); font-size: 13.5px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 
-  .hero, .layout { display: grid; align-items: center; gap: clamp(36px, 6vw, 72px); }
-  .hero { grid-template-columns: 1fr minmax(250px, 350px); }
-  .layout { grid-template-columns: minmax(230px, 310px) 1fr; }
-  .layout p { max-width: 43ch; }
-  .release { margin-bottom: 16px; }
-  main > p, ol.steps { max-width: 75ch; }
-  figure { margin: 0; }
-  .device {
-    background: var(--bezel); border-radius: 22px; padding: 18px 14px 34px;
-    box-shadow: inset 0 0 0 1px #3a3a3a;
-  }
+  /* ---- navigation */
+  nav { position: sticky; top: 0; z-index: 20; backdrop-filter: saturate(180%) blur(12px); background: color-mix(in srgb, var(--bg) 78%, transparent); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; height: 64px; gap: 28px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -.02em; text-decoration: none; font-size: 17px; }
+  .mark { width: 22px; height: 22px; border: 2px solid var(--fg); border-radius: 5px; position: relative; }
+  .mark::after { content: ""; position: absolute; left: 4px; right: 4px; top: 4px; height: 6px; background: var(--fg); border-radius: 1px; }
+  nav .links { display: flex; gap: 22px; font-size: 14px; color: var(--muted); }
+  nav .links a { text-decoration: none; transition: color .15s; }
+  nav .links a:hover { color: var(--fg); }
+  nav .spacer { flex: 1; }
+
+  /* ---- buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 6px; font: 500 14px var(--sans);
+         text-decoration: none; border: 1px solid var(--fg); background: var(--fg); color: var(--bg); transition: opacity .15s, background .15s, border-color .15s; white-space: nowrap; }
+  .btn:hover { opacity: .86; }
+  .btn.secondary { background: var(--bg); color: var(--fg); border-color: var(--line-strong); }
+  .btn.secondary:hover { opacity: 1; border-color: var(--fg); }
+  .btn.small { height: 32px; padding: 0 12px; font-size: 13px; }
+  .btn svg { width: 16px; height: 16px; }
+
+  /* ---- hero */
+  .hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
+  .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 56px 56px; mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 40%, transparent 100%); }
+  .hero .wrap { position: relative; display: grid; grid-template-columns: 1.15fr .85fr; gap: 64px; align-items: center; padding-top: 88px; padding-bottom: 96px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 6px; border: 1px solid var(--line-strong); border-radius: 999px;
+          font-size: 13px; color: var(--muted); text-decoration: none; background: var(--card); transition: border-color .15s; }
+  .pill:hover { border-color: var(--fg); color: var(--fg); }
+  .pill b { font: 500 11.5px var(--mono); color: var(--bg); background: var(--fg); border-radius: 999px; padding: 2px 8px; }
+  h1 { font-size: clamp(44px, 6.4vw, 76px); line-height: 1; letter-spacing: -.05em; font-weight: 700; margin: 22px 0 22px;
+       background: linear-gradient(180deg, var(--fg) 30%, color-mix(in srgb, var(--fg) 55%, transparent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { font-size: 19px; line-height: 1.55; color: var(--muted); max-width: 34ch; margin: 0 0 32px; letter-spacing: -.01em; }
+  .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+  .fine { margin-top: 18px; font: 12.5px var(--mono); color: var(--faint); }
+
+  .frame { position: relative; justify-self: center; width: min(100%, 360px); }
+  .frame::after { content: ""; position: absolute; inset: -40px; z-index: -1; background: radial-gradient(closest-side, color-mix(in srgb, var(--fg) 8%, transparent), transparent); }
+  .device { background: #111; border-radius: 26px; padding: 16px 13px 32px; box-shadow: var(--shadow); border: 1px solid var(--line-strong); }
   .device img { display: block; width: 100%; height: auto; border-radius: 2px; background: #fff; }
-  figcaption { color: var(--grey); font-size: 14px; margin-top: 10px; text-align: center; }
 
-  .features { display: grid; grid-template-columns: repeat(2, 1fr); gap: 32px 52px; }
-  .features h3 { font-size: 17px; margin: 0 0 8px; }
-  .features p { color: var(--grey); font-size: 15.5px; margin: 0; }
+  /* ---- sections */
+  section { border-bottom: 1px solid var(--line); }
+  section .wrap { padding-top: 96px; padding-bottom: 96px; }
+  .eyebrow { font: 500 12px var(--mono); letter-spacing: .02em; text-transform: uppercase; color: var(--faint); margin-bottom: 14px; }
+  h2 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.08; letter-spacing: -.04em; font-weight: 650; margin: 0 0 16px; max-width: 18ch; }
+  .sub { color: var(--muted); font-size: 17px; max-width: 54ch; margin: 0 0 48px; }
 
-  ol.steps { padding-left: 20px; margin: 0; }
-  ol.steps li { margin-bottom: 10px; }
-  code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 14px; }
-  pre { background: #e9e7e1; border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; overflow-x: auto; margin: 10px 0 16px; }
-  .note { color: var(--grey); font-size: 15px; }
-  footer { max-width: 940px; margin: 0 auto; padding: 0 20px 56px; color: var(--faint); font-size: 14px; display: flex; gap: 18px; flex-wrap: wrap; }
-  footer a { color: var(--grey); }
+  .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--line); grid-gap: 1px; }
+  .tile { background: var(--card); padding: 28px; min-height: 196px; display: flex; flex-direction: column; transition: background .2s; }
+  .tile:hover { background: var(--subtle); }
+  .tile .n { font: 12px var(--mono); color: var(--faint); margin-bottom: auto; }
+  .tile h3 { margin: 28px 0 8px; font-size: 17px; letter-spacing: -.02em; font-weight: 600; }
+  .tile p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.6; }
+  .span2 { grid-column: span 2; } .span3 { grid-column: span 3; } .span4 { grid-column: span 4; }
 
-  @media (max-width: 600px) {
-    main { padding-top: 48px; }
-    h1 { font-size: 40px; }
-    .lede { font-size: 19px; }
-    .hero, .layout { grid-template-columns: 1fr; gap: 32px; }
-    figure { width: min(100%, 330px); margin-inline: auto; }
-    .layout figure { grid-row: 2; }
-    .device { border-radius: 16px; padding: 10px 8px 22px; }
-    .features { grid-template-columns: 1fr; gap: 28px; }
+  .split { display: grid; grid-template-columns: .9fr 1.1fr; gap: 64px; align-items: center; }
+  .shot { border: 1px solid var(--line); border-radius: 14px; padding: 28px; background: var(--subtle); display: flex; justify-content: center; }
+  .shot .device { width: min(100%, 300px); }
+  .checks { list-style: none; padding: 0; margin: 0 0 32px; display: grid; gap: 12px; }
+  .checks li { display: flex; gap: 12px; color: var(--muted); font-size: 15.5px; }
+  .checks li::before { content: ""; flex: 0 0 18px; height: 18px; margin-top: 3px; border-radius: 50%; border: 1px solid var(--line-strong);
+                       background: radial-gradient(circle, var(--fg) 3px, transparent 3.5px); }
+  .checks b { color: var(--fg); font-weight: 600; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px; }
+  .step { border: 1px solid var(--line); border-radius: 12px; padding: 22px; background: var(--card); }
+  .step i { font: normal 500 12px var(--mono); display: inline-flex; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-strong); align-items: center; justify-content: center; margin-bottom: 16px; }
+  .step p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .step b { color: var(--fg); }
+  .code { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--code); }
+  .code header { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 16px; height: 44px; border-bottom: 1px solid var(--line); font: 12.5px var(--mono); color: var(--faint); }
+  .code pre { margin: 0; padding: 18px 20px; overflow-x: auto; line-height: 1.75; }
+  .code pre .c { color: var(--faint); }
+  .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  /* Grid children may shrink below their content, so long code lines scroll instead of widening the page. */
+  .twocol > *, .steps > *, .split > *, .hero .wrap > *, .bento > * { min-width: 0; }
+  .panel { border: 1px solid var(--line); border-radius: 12px; padding: 28px; background: var(--card); }
+  .panel h3 { margin: 0 0 10px; font-size: 18px; letter-spacing: -.02em; }
+  .panel p { color: var(--muted); font-size: 14.5px; margin: 0 0 12px; }
+  .panel .code { margin-top: 16px; }
+
+  footer { color: var(--faint); font-size: 13.5px; }
+  footer .wrap { display: flex; align-items: center; gap: 22px; height: 88px; flex-wrap: wrap; }
+  footer a { text-decoration: none; } footer a:hover { color: var(--fg); }
+
+  /* ---- load-in */
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .rise { animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }
+  .d1 { animation-delay: .05s; } .d2 { animation-delay: .12s; } .d3 { animation-delay: .19s; } .d4 { animation-delay: .26s; } .d5 { animation-delay: .38s; }
+  @media (prefers-reduced-motion: reduce) { .rise { animation: none; } html { scroll-behavior: auto; } }
+
+  @media (max-width: 900px) {
+    .hero .wrap, .split { grid-template-columns: 1fr; gap: 48px; }
+    .hero .wrap { padding-top: 56px; padding-bottom: 64px; }
+    .bento { grid-template-columns: 1fr 1fr; } .span2, .span3, .span4 { grid-column: span 1; } .wide { grid-column: span 2; }
+    .steps, .twocol { grid-template-columns: 1fr; }
+    nav .links { display: none; }
+    section .wrap { padding-top: 64px; padding-bottom: 64px; }
   }
+  @media (max-width: 560px) { .bento { grid-template-columns: 1fr; } .wide { grid-column: span 1; } }
 </style>
 </head>
 <body>
-<main>
-  <header class="hero">
-    <div>
-      <p class="meta release">Version 2.5.0</p>
-      <h1>Ink Home</h1>
-      <p class="lede">A reading-first Android home screen. Pick up your current book, browse your shelves or see how much you’ve read today.</p>
-      <div class="actions">
-        <a class="button" href="https://github.com/Nyaughh/ink-home/releases/latest/download/ink-home.apk">Download for Android</a>
-        <a class="button ghost" href="https://github.com/Nyaughh/ink-home">Source on GitHub</a>
-      </div>
-      <p class="meta">Android 11 or newer</p>
+<nav>
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Ink Home</a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="/layouts">Layouts</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/Nyaughh/ink-home">GitHub</a>
     </div>
-    <figure>
-      <div class="device"><img src="shots/folio-home-c69.png" alt="Ink Home showing a book cover, reading progress and the next book on the shelf" width="758" height="1024"></div>
-      <figcaption>Home on the Boox C69</figcaption>
-    </figure>
-  </header>
-
-  <hr>
-
-  <section class="layout" aria-labelledby="layout-heading">
-    <figure>
-      <div class="device"><img src="shots/folio-picker-c69.png" alt="Home widget picker with previews grouped by widget" width="758" height="1024" loading="lazy"></div>
-      <figcaption>The Home widget picker</figcaption>
-    </figure>
-    <div>
-      <h2 id="layout-heading">Arrange your Home</h2>
-      <p>Open <strong>Edit Home layout</strong> from the quick panel. Drag a widget into place or pull its corner to resize it. Save when the layout feels right.</p>
-      <p>The picker groups previews by widget. Give your current book a shelf, keep a square calendar by your favourite apps or add a ring that fills as you read toward your daily goal.</p>
-      <p>In <strong>Settings › Home grid</strong>, step the number of rows and columns up or down and choose a default border. Each widget can have its own border setting.</p>
-      <p>Start from a preset such as <strong>Bento</strong>, or design your own in the <a href="/layouts">layout creator</a>, visually or as JSON, and import it from <strong>Presets</strong> in the editor.</p>
-    </div>
-  </section>
-
-  <hr>
-
-  <h2>Reading with Folio</h2>
-  <div class="features">
-    <div><h3>A layout for your screen</h3><p>Folio adapts to monochrome e-ink, colour e-ink and LCD or OLED. Adjust text and interface sizes separately. LCD and OLED can follow Android’s theme and scroll through lists.</p></div>
-    <div><h3>Your library, including SD cards</h3><p>Browse covers in a grid or switch to a list. Ink Home finds books on internal storage and mounted SD cards. Search your shelves or filter them to the books you’re reading.</p></div>
-    <div><h3>A built-in EPUB and TXT reader</h3><p>Read in Literata, jump to a chapter from contents or adjust the type size and margins without losing your place. Prefer KOReader? Ink Home grants it access to the book you open.</p></div>
-    <div><h3>Reading time</h3><p>See today’s minutes against your goal, compare days on the weekly chart or look back over a month of reading on the calendar.</p></div>
-    <div><h3>Your page controls</h3><p>In Settings › Controls, assign hardware keys, reader tap zones and swipes to actions such as turning a page, skipping a chapter or opening contents.</p></div>
-    <div><h3>A hardware-aware quick panel</h3><p>Tap the status strip for device controls. The panel checks your tablet’s capabilities and connected audio outputs each time you open it.</p></div>
-    <div><h3>Refresh edge</h3><p>Tap the tab for a full screen clean on compatible Boox devices, even over another app. Hold for its menu or drag it to either edge. It remembers where you put it in each rotation.</p></div>
-    <div><h3>Sleep artwork</h3><p>Turn your current book cover into artwork sized to your panel. On Boox it becomes the sleep screen by itself and follows your progress. On other devices, select it in your screensaver settings.</p></div>
+    <span class="spacer"></span>
+    <a class="btn small" href="https://github.com/Nyaughh/ink-home/releases/latest/download/ink-home.apk">Download</a>
   </div>
+</nav>
 
-  <hr>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <a class="pill rise d1" href="/layouts"><b>2.5</b> Layout presets, pages and a web creator <span aria-hidden="true">→</span></a>
+      <h1 class="rise d2">The home screen built for reading.</h1>
+      <p class="lede rise d3">Ink Home puts your current book, your shelves and today's reading on one calm screen, made for e-ink Android tablets.</p>
+      <div class="ctas rise d4">
+        <a class="btn" href="https://github.com/Nyaughh/ink-home/releases/latest/download/ink-home.apk">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M2.5 13.5h11"/></svg>Download for Android</a>
+        <a class="btn secondary" href="/layouts">Design a layout</a>
+      </div>
+      <p class="fine rise d5">Android 11+ · No accounts, tracking or ads · Open source</p>
+    </div>
+    <div class="frame rise d5">
+      <div class="device"><img src="shots/folio-home-c69.png" alt="Ink Home showing a book cover, reading progress and the next book" width="758" height="1024"></div>
+    </div>
+  </div>
+</header>
 
-  <h2>Install</h2>
-  <ol class="steps">
-    <li>On the tablet, download <a href="https://github.com/Nyaughh/ink-home/releases/latest/download/ink-home.apk">ink-home.apk</a> and open it. Allow installing from your browser or file manager if Android asks.</li>
-    <li>Open Ink Home and let it see your files, so it can find your books.</li>
-    <li>Press Home and choose <strong>Ink Home</strong>, then <strong>Always</strong>.</li>
-  </ol>
-  <p class="note">From a computer with <code>adb</code>, this does the same and grants the permissions in one go:</p>
-  <pre>adb install ink-home.apk
+<section id="features">
+  <div class="wrap">
+    <div class="eyebrow">Features</div>
+    <h2>Everything a reader needs. Nothing else.</h2>
+    <p class="sub">Built around the books you're reading, tuned for e-ink, and arranged however you like.</p>
+    <div class="bento">
+      <div class="tile span3 wide"><span class="n">01</span><h3>Widgets that fit their card</h3><p>Current book, up next, clock, calendar, reading goal and streak, reading time, habits, photos, apps and text. Each one resizes to its card, from a single cell to a full page.</p></div>
+      <div class="tile span3"><span class="n">02</span><h3>Pages and presets</h3><p>Swipe between Home pages. Start from Bento or import a layout file, and export yours to share.</p></div>
+      <div class="tile span2"><span class="n">03</span><h3>Your library, SD cards included</h3><p>Covers in a grid or a list. Search your shelves or filter to what you're reading.</p></div>
+      <div class="tile span2"><span class="n">04</span><h3>A built-in reader</h3><p>EPUB and TXT in Literata. Your place survives every font change. Prefer KOReader? It gets the book you open.</p></div>
+      <div class="tile span2"><span class="n">05</span><h3>Reading time</h3><p>Today's minutes against your goal, a weekly chart and a month of reading on a calendar.</p></div>
+      <div class="tile span2"><span class="n">06</span><h3>Made for e-ink</h3><p>Folio adapts to mono e-ink, colour e-ink and LCD. A refresh edge cleans ghosting with one tap, even over other apps.</p></div>
+      <div class="tile span2"><span class="n">07</span><h3>Sleep artwork</h3><p>Your current cover becomes the Boox sleep screen and follows your progress, quietly.</p></div>
+      <div class="tile span2"><span class="n">08</span><h3>Your controls</h3><p>Map hardware keys, tap zones and swipes to page turns, chapters, contents and more.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="layouts">
+  <div class="wrap split">
+    <div class="shot"><div class="device"><img src="shots/folio-picker-c69.png" alt="The Home widget picker with previews grouped by widget" width="758" height="1024" loading="lazy"></div></div>
+    <div>
+      <div class="eyebrow">Layouts</div>
+      <h2>Arrange Home on the tablet, or in your browser.</h2>
+      <p class="sub" style="margin-bottom:28px">Hold an empty spot on Home to edit. Drag widgets, pull a corner to resize, add pages. Or build the whole thing on the web and import it.</p>
+      <ul class="checks">
+        <li><span><b>Visual creator.</b> A true-to-size C69 screen with every widget, drawn the way the app draws it.</span></li>
+        <li><span><b>Presets.</b> Reading, Bento and Bento, two pages, built in. Import any layout file from Documents or Download.</span></li>
+        <li><span><b>Shareable.</b> Export your Home as a small JSON file. Habit history, photos and app choices stay on your tablet.</span></li>
+      </ul>
+      <a class="btn" href="/layouts">Open the layout creator →</a>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="eyebrow">Install</div>
+    <h2>Up and running in a minute.</h2>
+    <p class="sub">Download the APK on the tablet, or install it from a computer with adb.</p>
+    <div class="steps">
+      <div class="step"><i>1</i><p>On the tablet, download <a href="https://github.com/Nyaughh/ink-home/releases/latest/download/ink-home.apk"><b>ink-home.apk</b></a> and open it. Allow installs from your browser if Android asks.</p></div>
+      <div class="step"><i>2</i><p>Open Ink Home and <b>let it see your files</b>, so it can find your books.</p></div>
+      <div class="step"><i>3</i><p>Press Home, choose <b>Ink Home</b>, then <b>Always</b>.</p></div>
+    </div>
+    <div class="code">
+      <header><span>Terminal · adb</span><button class="btn secondary small" type="button" data-copy="adb">Copy</button></header>
+<pre id="adb"><span class="c"># install and grant permissions in one go</span>
+adb install ink-home.apk
 adb shell appops set dev.inkhome MANAGE_EXTERNAL_STORAGE allow
 adb shell appops set dev.inkhome GET_USAGE_STATS allow
 adb shell cmd package set-home-activity dev.inkhome/.MainActivity</pre>
+    </div>
+  </div>
+</section>
 
-  <hr>
-
-  <h2>Updates</h2>
-  <p>Ink Home has no accounts, tracking or ads. It checks this project's releases about twice a day when you're on Wi-Fi. When there's a new version it asks first, downloads it, checks the SHA-256 when the release includes a checksum, and hands it to Android to install. Android only accepts it if it's signed by the same key as the version you have. You can turn the check off in Settings › Updates.</p>
-
-  <hr>
-
-  <h2>Build it yourself</h2>
-  <p>You need JDK 17 and the Android SDK.</p>
-  <pre>git clone https://github.com/Nyaughh/ink-home
+<section>
+  <div class="wrap twocol">
+    <div class="panel">
+      <div class="eyebrow">Updates</div>
+      <h3>Private, signed, on your terms.</h3>
+      <p>No accounts, tracking or ads. About twice a day on Wi‑Fi, Ink Home checks this project's releases. It asks before downloading, verifies the SHA‑256, and Android only installs it if it's signed with the same key. Turn it off in Settings › Updates.</p>
+    </div>
+    <div class="panel">
+      <div class="eyebrow">Build</div>
+      <h3>Build it yourself.</h3>
+      <p>You need JDK 17 and the Android SDK. Debug builds install alongside as <b>Ink Home dev</b>.</p>
+      <div class="code">
+        <header><span>Terminal</span><button class="btn secondary small" type="button" data-copy="build">Copy</button></header>
+<pre id="build">git clone https://github.com/Nyaughh/ink-home
 cd ink-home
 ./gradlew assembleRelease</pre>
-  <p>For development, run <code>./gradlew assembleDebug test</code>. Open <strong>Ink Home dev</strong> from your apps. It has its own permissions and settings and installs alongside the release.</p>
-  <p class="note">Builds without the release key are signed with your debug key, so they can't update an installed official copy.</p>
-</main>
+      </div>
+    </div>
+  </div>
+</section>
+
 <footer>
-  <span>Ink Home</span>
-  <a href="https://github.com/Nyaughh/ink-home">GitHub</a>
-  <a href="https://github.com/Nyaughh/ink-home/releases">Releases</a>
-  <a href="https://github.com/Nyaughh/ink-home/issues">Report a problem</a>
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Ink Home</a>
+    <span class="spacer" style="flex:1"></span>
+    <a href="/layouts">Layout creator</a>
+    <a href="https://github.com/Nyaughh/ink-home">GitHub</a>
+    <a href="https://github.com/Nyaughh/ink-home/releases">Releases</a>
+    <a href="https://github.com/Nyaughh/ink-home/issues">Report a problem</a>
+  </div>
 </footer>
+<script>
+  document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
+    const text = document.getElementById(b.dataset.copy).innerText.split("\n").filter(l => !l.startsWith("#")).join("\n");
+    try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; } catch { b.textContent = "Select and copy"; }
+    setTimeout(() => { b.textContent = "Copy"; }, 1600);
+  }));
+</script>
 </body>
 </html>

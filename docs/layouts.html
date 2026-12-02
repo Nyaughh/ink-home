@@ -3,28 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ink Home · Layout creator</title>
+<title>Layout creator · Ink Home</title>
 <meta name="description" content="Arrange an Ink Home layout on a tablet screen in your browser, then import it on your tablet.">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
 <style>
   @font-face { font-family: "Folio Sans"; src: url("fonts/FolioSans.ttf") format("truetype"); font-weight: 200 900; font-display: swap; }
-  :root { --paper: #f3f2ee; --ink: #141414; --grey: #5c5c5c; --faint: #595753; --rule: #cfcdc6; --bezel: #2a2a2a; --well: #e9e7e1; }
+  :root {
+    --bg: #ffffff; --fg: #0a0a0a; --muted: #666; --faint: #8f8f8f; --line: #eaeaea; --line-strong: #d4d4d4;
+    --subtle: #fafafa; --card: #fff; --code: #f6f6f6; --grid: rgba(0,0,0,.05); --bezel: #111; --ring: rgba(0,0,0,.08);
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 12px 32px rgba(0,0,0,.08);
+    --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    /* names the widget code uses for the sheet and gallery */
+    --paper: var(--bg); --ink: var(--fg); --grey: var(--muted); --rule: var(--line); --well: var(--subtle);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0a0a0a; --fg: #ededed; --muted: #a1a1a1; --faint: #737373; --line: #232323; --line-strong: #333;
+            --subtle: #111; --card: #0f0f0f; --code: #141414; --grid: rgba(255,255,255,.055); --bezel: #1c1c1c; --ring: rgba(255,255,255,.08);
+            --shadow: 0 0 0 1px rgba(255,255,255,.03), 0 12px 40px rgba(0,0,0,.7); }
+  }
   * { box-sizing: border-box; }
-  html, body { background: var(--paper); }
-  body { margin: 0; color: var(--ink); font: 16px/1.5 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
-  main { max-width: 760px; margin: 0 auto; padding: 36px 20px 40px; }
-  h1 { font-size: 34px; line-height: 1.1; margin: 0 0 8px; letter-spacing: -0.01em; }
-  h2 { font-size: 19px; margin: 0 0 12px; }
-  p { margin: 0 0 10px; }
-  a { color: var(--ink); text-underline-offset: 3px; }
-  .lede { color: var(--grey); max-width: 52ch; }
-  .meta, .note { color: var(--faint); font-size: 14px; }
-  code, pre, textarea { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
+  html { background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  code, pre, textarea { font-family: var(--mono); font-size: 13px; }
   button, select, input { font: inherit; }
-  button { font-size: 15px; font-weight: 600; padding: 10px 16px; border-radius: 10px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer; }
-  button.outline { background: transparent; color: var(--ink); }
-  button.small { padding: 6px 11px; font-size: 14px; border-radius: 8px; }
-  button:disabled { opacity: .35; cursor: default; }
-  select, input[type=text], input[type=number] { padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; color: var(--ink); font-size: 15px; }
+  p { margin: 0 0 10px; }
+  .note { color: var(--faint); font-size: 13.5px; }
+  h2 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; margin: 0 0 12px; }
 
   /* ---- The tablet. The screen is drawn at the C69's own 758 × 1024 pixels and scaled to fit. */
   .stage { display: flex; flex-direction: column; align-items: center; margin-top: 22px; }
@@ -66,86 +75,190 @@
   .clamp2, .clamp3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
   .clamp2 { -webkit-line-clamp: 2; } .clamp3 { -webkit-line-clamp: 3; }
 
-  .pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; color: #ccc; font-size: 13px; }
+  /* ---- controls */
+  button { height: 36px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--fg); background: var(--fg); color: var(--bg);
+           font-size: 13.5px; font-weight: 500; cursor: pointer; transition: opacity .15s, border-color .15s, background .15s; white-space: nowrap; }
+  button:hover { opacity: .86; }
+  button.outline { background: var(--bg); color: var(--fg); border-color: var(--line-strong); }
+  button.outline:hover { opacity: 1; border-color: var(--fg); }
+  button.small { height: 30px; padding: 0 11px; font-size: 13px; }
+  button:disabled { opacity: .35; cursor: default; }
+  select, input[type=text], input[type=number] { height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--bg); color: var(--fg); font-size: 14px; outline: none; transition: border-color .15s, box-shadow .15s; }
+  select:focus, input:focus, textarea:focus { border-color: var(--fg); box-shadow: 0 0 0 3px var(--ring); }
+
+  /* ---- top bar */
+  nav { position: sticky; top: 0; z-index: 20; backdrop-filter: saturate(180%) blur(12px); background: color-mix(in srgb, var(--bg) 78%, transparent); border-bottom: 1px solid var(--line); }
+  nav .in { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 20px; max-width: 1320px; margin: 0 auto; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -.02em; text-decoration: none; font-size: 15px; }
+  .mark { width: 20px; height: 20px; border: 2px solid var(--fg); border-radius: 5px; position: relative; }
+  .mark::after { content: ""; position: absolute; left: 3px; right: 3px; top: 3px; height: 5px; background: var(--fg); border-radius: 1px; }
+  .slash { color: var(--line-strong); font-size: 20px; font-weight: 300; }
+  .crumb { font-weight: 500; font-size: 14px; }
+  .tag { font: 500 11px var(--mono); border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 8px; color: var(--muted); }
+  nav .grow { flex: 1; }
+  .brand, .crumb, nav button { white-space: nowrap; }
+  @media (max-width: 760px) { nav a.link, nav .tag, nav .tpl { display: none; } nav .in { gap: 10px; } }
+  @media (max-width: 420px) { nav .slash, nav .crumb { display: none; } }
+  nav a.link { font-size: 13.5px; color: var(--muted); text-decoration: none; }
+  nav a.link:hover { color: var(--fg); }
+
+  /* ---- workspace */
+  .workspace { position: relative; border-bottom: 1px solid var(--line); background: var(--subtle); }
+  .workspace::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(var(--grid) 1.2px, transparent 1.2px); background-size: 22px 22px; }
+  .ws > *, .docs > * { min-width: 0; }
+  .ws { position: relative; max-width: 1320px; margin: 0 auto; padding: 36px 20px 40px; display: grid; grid-template-columns: 1fr minmax(0, 470px) 1fr; gap: 32px; align-items: start; }
+  .intro { padding-top: 6px; }
+  .intro h1 { font-size: 32px; line-height: 1.05; letter-spacing: -.045em; margin: 0 0 12px; font-weight: 700; }
+  .intro p { color: var(--muted); max-width: 30ch; }
+  .keys { margin-top: 22px; display: grid; gap: 8px; font-size: 13px; color: var(--muted); }
+  .keys div { display: flex; gap: 10px; align-items: center; }
+  kbd { font: 500 11.5px var(--mono); min-width: 22px; height: 22px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; background: var(--bg); color: var(--fg); }
+  .stage { display: flex; flex-direction: column; align-items: center; margin: 0; }
+  .device { width: 100%; background: var(--bezel); border-radius: 28px; padding: 16px 13px 20px; box-shadow: var(--shadow); border: 1px solid var(--line-strong); touch-action: none; }
+  .pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; color: #aaa; font-size: 12px; }
   .pager .pdots { display: flex; gap: 8px; }
-  .pager .pdots span { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #ddd; cursor: pointer; }
-  .pager .pdots span.on { background: #ddd; }
-  .pager button { padding: 4px 10px; font-size: 13px; background: transparent; color: #ddd; border-color: #777; border-radius: 7px; }
-  .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+  .pager .pdots span { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #888; cursor: pointer; }
+  .pager .pdots span.on { background: #ddd; border-color: #ddd; }
+  .pager button { height: 26px; padding: 0 10px; font-size: 12px; background: transparent; color: #cfcfcf; border-color: #3a3a3a; border-radius: 999px; }
+  .pager button:hover { border-color: #888; opacity: 1; }
 
-  .sheet { width: min(100%, 440px); border: 1px solid var(--rule); border-radius: 14px; background: #fbfaf7; padding: 14px 16px; margin-top: 14px; display: none; }
+  .toolbar { display: inline-flex; gap: 4px; padding: 4px; margin-top: 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); box-shadow: var(--shadow); }
+  .toolbar button { height: 34px; border-radius: 999px; padding: 0 16px; }
+  .toolbar button.outline { border-color: transparent; }
+  .toolbar button.outline:hover { background: var(--subtle); }
+
+  .side { position: sticky; top: 84px; }
+  .sheet { width: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 0; display: none; box-shadow: var(--shadow); overflow: hidden; }
   .sheet.open { display: block; }
-  .sheet header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-  .sheet header b { font-size: 16px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-  .chip { padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--rule); background: #fff; color: var(--ink); font-weight: 500; font-size: 14px; }
-  .chip.on { border-color: var(--ink); background: var(--ink); color: var(--paper); }
-  .field { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
-  .field label { width: 92px; font-size: 14px; color: var(--grey); flex: 0 0 auto; }
+  .sheet header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .sheet header b { font-size: 14px; font-weight: 600; }
+  .sheet header span { display: flex; gap: 6px; }
+  .sheet .inner { padding: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--subtle); }
+  .chips:empty { display: none; }
+  .chip { height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: transparent; color: var(--muted); font-weight: 500; font-size: 13px; flex: 1; }
+  .chip:hover { color: var(--fg); opacity: 1; }
+  .chip.on { background: var(--card); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px var(--line); }
+  .field { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+  .field label { width: 92px; font-size: 13px; color: var(--muted); flex: 0 0 auto; }
   .field input, .field select { flex: 1; min-width: 0; }
+  .empty { border: 1px dashed var(--line-strong); border-radius: 12px; padding: 18px; color: var(--muted); font-size: 13.5px; background: color-mix(in srgb, var(--card) 70%, transparent); }
+  .empty b { color: var(--fg); font-weight: 600; display: block; margin-bottom: 4px; }
 
-  dialog { border: 0; border-radius: 16px; padding: 0; width: min(600px, 94vw); max-height: 88vh; background: var(--paper); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
-  dialog::backdrop { background: rgba(20,20,20,.35); }
-  dialog .head { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px 8px; }
-  dialog .body { padding: 6px 18px 18px; overflow: auto; max-height: calc(88vh - 60px); }
-  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
-  .card { text-align: left; background: #fff; color: var(--ink); border: 1.5px solid var(--rule); border-radius: 12px; padding: 10px; font-weight: 400; }
-  .card:hover { border-color: var(--ink); }
-  .card .mini { width: 100%; aspect-ratio: 4 / 3; position: relative; overflow: hidden; margin-bottom: 8px; background: #fff; }
-  .card b { display: block; font-size: 15px; }
-  .card span { font-size: 13px; color: var(--grey); }
+  /* ---- dialogs */
+  dialog { border: 1px solid var(--line); border-radius: 14px; padding: 0; width: min(640px, 94vw); max-height: 86vh; background: var(--card); color: var(--fg); box-shadow: var(--shadow); }
+  dialog::backdrop { background: rgba(0,0,0,.4); backdrop-filter: blur(2px); }
+  dialog .head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  dialog .head h2 { margin: 0; font-size: 15px; }
+  dialog .body { padding: 16px; overflow: auto; max-height: calc(86vh - 60px); }
+  dialog .label { font: 500 11.5px var(--mono); text-transform: uppercase; letter-spacing: .03em; color: var(--faint); margin: 4px 0 10px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .card { height: auto; text-align: left; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 8px; font-weight: 400; transition: border-color .15s, transform .15s; }
+  .card:hover { border-color: var(--fg); opacity: 1; transform: translateY(-1px); }
+  .card .mini { width: 100%; aspect-ratio: 4 / 3; position: relative; overflow: hidden; margin-bottom: 8px; background: #fff; border-radius: 6px; }
+  .card b { display: block; font-size: 13.5px; font-weight: 600; padding: 0 4px; }
+  .card span { font-size: 12px; color: var(--faint); padding: 0 4px 2px; display: block; font-family: var(--mono); }
 
-  textarea { width: 100%; min-height: 360px; padding: 12px; border: 1px solid var(--rule); border-radius: 10px; background: #fff; color: var(--ink); resize: vertical; }
-  .problems { margin: 10px 0 0; padding: 0; list-style: none; font-size: 14px; }
-  .problems li { padding: 6px 10px; border-left: 3px solid var(--ink); background: var(--well); margin-bottom: 6px; }
-  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 10; }
-  .toast.show { opacity: 1; }
-  details { margin-top: 10px; }
-  summary { cursor: pointer; font-weight: 600; }
-  table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 10px; }
-  th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
-  ol { padding-left: 20px; } ol li { margin-bottom: 8px; }
-  hr { border: 0; border-top: 1px solid var(--rule); margin: 36px 0; }
-  footer { max-width: 760px; margin: 0 auto; padding: 0 20px 48px; color: var(--faint); font-size: 14px; display: flex; gap: 18px; flex-wrap: wrap; }
-  footer a { color: var(--grey); }
+  textarea { width: 100%; min-height: 340px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--code); color: var(--fg); resize: vertical; outline: none; }
+  .problems { margin: 12px 0 0; padding: 0; list-style: none; font-size: 13px; }
+  .problems li { padding: 8px 10px; border: 1px solid color-mix(in srgb, #e5484d 40%, var(--line)); background: color-mix(in srgb, #e5484d 8%, var(--card)); border-radius: 6px; margin-bottom: 6px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(8px); background: var(--fg); color: var(--bg); padding: 9px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 30; box-shadow: var(--shadow); }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; font-weight: 500; font-size: 13.5px; }
+
+  /* ---- docs below */
+  .docs { max-width: 1040px; margin: 0 auto; padding: 64px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .docs .panel { border: 1px solid var(--line); border-radius: 12px; padding: 24px; background: var(--card); }
+  .docs .eyebrow { font: 500 11.5px var(--mono); text-transform: uppercase; letter-spacing: .03em; color: var(--faint); margin-bottom: 10px; }
+  .docs h3 { margin: 0 0 12px; font-size: 18px; letter-spacing: -.02em; }
+  .docs ol { padding-left: 0; list-style: none; counter-reset: s; margin: 0; }
+  .docs ol li { counter-increment: s; display: flex; gap: 12px; margin-bottom: 12px; color: var(--muted); font-size: 14px; }
+  .docs ol li::before { content: counter(s); font: 500 11.5px var(--mono); flex: 0 0 22px; height: 22px; border: 1px solid var(--line-strong); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--fg); }
+  .docs ol li strong { color: var(--fg); font-weight: 600; }
+  .docs code { background: var(--code); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font-size: 12px; }
+  .docs .full { grid-column: 1 / -1; }
+  .docs pre { background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; margin: 12px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin-top: 12px; }
+  th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 500; color: var(--faint); font-size: 12px; font-family: var(--mono); text-transform: uppercase; letter-spacing: .03em; }
+  td code { border: 0 !important; padding: 0 !important; background: none !important; }
+  footer { border-top: 1px solid var(--line); color: var(--faint); font-size: 13px; }
+  footer .in { max-width: 1320px; margin: 0 auto; padding: 0 20px; height: 72px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  footer a { text-decoration: none; } footer a:hover { color: var(--fg); }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .rise { animation: rise .6s cubic-bezier(.2,.7,.2,1) both; } .d2 { animation-delay: .08s; } .d3 { animation-delay: .16s; }
+  @media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
+  @media (max-width: 1080px) {
+    .ws { grid-template-columns: 1fr; justify-items: center; }
+    .intro { text-align: center; } .intro p { margin: 0 auto; } .keys { display: none; }
+    .stage { width: min(100%, 460px); }
+    .side { position: static; width: min(100%, 460px); }
+    .docs { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <p class="meta"><a href="/">Ink Home</a> › Layout creator</p>
-  <h1>Layout creator</h1>
-  <p class="lede">Arrange your Home on the screen below, just like on the tablet. Drag to move, pull the corner to resize, tap a widget to change it.</p>
+<nav>
+  <div class="in">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Ink Home</a>
+    <span class="slash">/</span><span class="crumb">Layout creator</span><span class="tag">beta</span>
+    <span class="grow"></span>
+    <a class="link" href="#docs">Import guide</a>
+    <a class="link" href="https://github.com/Nyaughh/ink-home">GitHub</a>
+    <button class="small outline tpl" type="button" onclick="document.getElementById('openFile').click()">Templates</button>
+    <button class="small" type="button" onclick="document.getElementById('download').click()">Download layout</button>
+  </div>
+</nav>
 
-  <div class="stage">
-    <div class="device">
-      <div class="viewport" id="viewport">
-        <div class="screen" id="screen">
-          <div class="status" id="status"></div>
-          <div class="bar" id="bar"></div>
-          <div class="grid" id="grid"><div class="lines" id="lines"></div><div class="drop" id="drop"></div></div>
+<div class="workspace">
+  <div class="ws">
+    <div class="intro rise">
+      <h1>Design your Home.</h1>
+      <p>Drag widgets to move them, pull a corner to resize, tap one to change it. What you see is what your tablet shows.</p>
+      <div class="keys">
+        <div><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> move the selected widget</div>
+        <div><kbd>Shift</kbd> + arrows resize it</div>
+        <div><kbd>Del</kbd> removes it</div>
+      </div>
+    </div>
+
+    <div class="stage rise d2">
+      <div class="device">
+        <div class="viewport" id="viewport">
+          <div class="screen" id="screen">
+            <div class="status" id="status"></div>
+            <div class="bar" id="bar"></div>
+            <div class="grid" id="grid"><div class="lines" id="lines"></div><div class="drop" id="drop"></div></div>
+          </div>
+        </div>
+        <div class="pager">
+          <button type="button" id="removePage" title="Remove this page">− Page</button>
+          <span class="pdots" id="pageDots"></span>
+          <button type="button" id="addPage" title="Add a page">+ Page</button>
         </div>
       </div>
-      <div class="pager">
-        <button type="button" id="removePage" title="Remove this page">− Page</button>
-        <span class="pdots" id="pageDots"></span>
-        <button type="button" id="addPage" title="Add a page">+ Page</button>
+      <div class="toolbar">
+        <button type="button" id="openGallery">+ Add widget</button>
+        <button type="button" class="outline" id="openLook">Look</button>
+        <button type="button" class="outline" id="openFile">Templates &amp; file</button>
       </div>
     </div>
 
-    <div class="sheet" id="sheet" aria-live="polite">
-      <header><b id="sheetTitle">Widget</b>
-        <span><button class="small outline" id="deleteWidget" type="button">Delete</button>
-        <button class="small" id="doneWidget" type="button">Done</button></span></header>
-      <div class="chips" id="styleChips"></div>
-      <div id="sheetFields"></div>
-    </div>
-
-    <div class="actions">
-      <button type="button" id="openGallery">+ Add widget</button>
-      <button type="button" class="outline" id="openLook">Look</button>
-      <button type="button" class="outline" id="openFile">Templates &amp; file</button>
+    <div class="side rise d3">
+      <div class="sheet" id="sheet" aria-live="polite">
+        <header><b id="sheetTitle">Widget</b>
+          <span><button class="small outline" id="deleteWidget" type="button">Delete</button>
+          <button class="small" id="doneWidget" type="button">Done</button></span></header>
+        <div class="inner"><div class="chips" id="styleChips"></div><div id="sheetFields"></div></div>
+      </div>
+      <div class="empty" id="emptyHint"><b>Nothing selected</b>Tap a widget on the screen to change its style, options or border.</div>
     </div>
   </div>
+</div>
 
   <dialog id="gallery">
     <div class="head"><h2 style="margin:0">Add a widget</h2><button class="small outline" data-close type="button">Close</button></div>
@@ -174,15 +287,15 @@
   <dialog id="file">
     <div class="head"><h2 style="margin:0">Templates &amp; file</h2><button class="small outline" data-close type="button">Done</button></div>
     <div class="body">
-      <p><b>Start from</b></p>
-      <div class="actions" style="justify-content:flex-start;margin-top:0">
+      <div class="label">Start from</div>
+      <div class="row">
         <button class="small outline" data-template="blank" type="button">Empty</button>
         <button class="small outline" data-template="bento" type="button">Bento</button>
         <button class="small outline" data-template="two" type="button">Bento, two pages</button>
       </div>
-      <p style="margin-top:16px"><b>File</b></p>
+      <div class="label" style="margin-top:22px">File</div>
       <div class="field"><label for="layoutName">Name</label><input id="layoutName" type="text" placeholder="My layout"></div>
-      <div class="actions" style="justify-content:flex-start;margin-top:4px">
+      <div class="row">
         <button class="small" id="download" type="button">Download .json</button>
         <button class="small outline" id="copy" type="button">Copy</button>
         <button class="small outline" id="openJson" type="button">Open a .json…</button>
@@ -195,27 +308,38 @@
 
   <div class="toast" id="toast"></div>
 
-  <hr>
-  <h2>Put it on your tablet</h2>
-  <ol>
-    <li>Download the layout and copy it to the tablet's <code>Documents/Ink Home/Layouts</code> folder, or to <code>Download</code>.</li>
-    <li>On Home, hold an empty spot (or a widget, then <strong>Edit layout</strong>).</li>
-    <li>Tap <strong>Presets</strong> › <strong>Import from file…</strong> and pick it. Check it, then <strong>Save</strong>.</li>
-  </ol>
-  <p class="note">Photos, app shortcuts and habit history are chosen on the tablet, so those widgets ask after an import.</p>
-  <details>
-    <summary>The file format</summary>
-    <p style="margin-top:10px">One JSON object. Pages count from 1; <code>x</code> and <code>y</code> count cells from 0 at the top left; <code>w</code> and <code>h</code> are sizes in cells. Widgets on a page may not overlap.</p>
-    <pre id="formatExample" style="background:var(--well);border:1px solid var(--rule);border-radius:8px;padding:14px 16px;overflow-x:auto"></pre>
-    <table><thead><tr><th>type</th><th>Widget</th><th>style</th><th>Smallest</th><th>options</th></tr></thead><tbody id="catalog"></tbody></table>
-    <p class="note" style="margin-top:10px">Every widget also takes <code>"borders": "default" | "true" | "false"</code> and <code>"compact": "true"</code>.</p>
-  </details>
-</main>
+  <div class="docs" id="docs">
+    <div class="panel">
+      <div class="eyebrow">Import</div>
+      <h3>Put it on your tablet</h3>
+      <ol>
+        <li><span>Download the layout and copy it to the tablet's <code>Documents/Ink Home/Layouts</code> folder, or to <code>Download</code>.</span></li>
+        <li><span>On Home, hold an empty spot (or a widget, then <strong>Edit layout</strong>).</span></li>
+        <li><span>Tap <strong>Presets</strong> › <strong>Import from file…</strong>, pick it, check it, then <strong>Save</strong>.</span></li>
+      </ol>
+      <p class="note">Photos, app shortcuts and habit history are chosen on the tablet, so those widgets ask after an import.</p>
+    </div>
+    <div class="panel">
+      <div class="eyebrow">Format</div>
+      <h3>One small JSON file</h3>
+      <p class="note">Pages count from 1. <code>x</code> and <code>y</code> count cells from 0 at the top left; <code>w</code> and <code>h</code> are sizes in cells. Widgets on a page may not overlap.</p>
+      <pre id="formatExample"></pre>
+    </div>
+    <div class="panel full">
+      <div class="eyebrow">Reference</div>
+      <h3>Widgets</h3>
+      <table><thead><tr><th>type</th><th>Widget</th><th>style</th><th>Smallest</th><th>options</th></tr></thead><tbody id="catalog"></tbody></table>
+      <p class="note" style="margin-top:12px">Every widget also takes <code>"borders": "default" | "true" | "false"</code> and <code>"compact": "true"</code>.</p>
+    </div>
+  </div>
 <footer>
-  <a href="/">Ink Home</a>
-  <a href="https://github.com/Nyaughh/ink-home">GitHub</a>
-  <a href="https://github.com/Nyaughh/ink-home/releases">Releases</a>
-  <a href="fonts/OFL.txt">Font licence</a>
+  <div class="in">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Ink Home</a>
+    <span style="flex:1"></span>
+    <a href="https://github.com/Nyaughh/ink-home">GitHub</a>
+    <a href="https://github.com/Nyaughh/ink-home/releases">Releases</a>
+    <a href="fonts/OFL.txt">Font licence</a>
+  </div>
 </footer>
 
 <script>
@@ -648,7 +772,9 @@ function render() {
 // ======================================================================= selected widget sheet
 function renderSheet() {
   const sheet = $("sheet"), w = doc.widgets[selected];
-  if (!w || (w.page ?? 1) !== page) { sheet.classList.remove("open"); return; }
+  const open = !!w && (w.page ?? 1) === page;
+  $("emptyHint").style.display = open ? "none" : "";
+  if (!open) { sheet.classList.remove("open"); return; }
   const kind = WIDGETS[w.type];
   sheet.classList.add("open");
   $("sheetTitle").textContent = `${kind.name} · ${w.w} × ${w.h}`;
