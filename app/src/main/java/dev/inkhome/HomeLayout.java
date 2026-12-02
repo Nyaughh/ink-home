@@ -414,25 +414,6 @@ final class HomeLayout {
         return readingPreset(host, "cover");
     }
 
-    /** Separate bordered cards: book and apps, big time and this week, up next beside calendar and battery. */
-    static HomeLayout bentoPreset() {
-        HomeLayout home = new HomeLayout();
-        home.card("current", "cover", 0, 0, 3, 6);
-        home.card("apps", "column", 3, 0, 1, 6);
-        home.card("clock", "time only", 0, 6, 2, 3);
-        home.card("month", "week", 2, 6, 2, 3);
-        home.card("next", "covers", 0, 9, 2, 7);
-        home.card("calendar", "default", 2, 9, 2, 5);
-        home.card("battery", "meter", 2, 14, 2, 2);
-        return home;
-    }
-
-    private void card(String type, String variant, int x, int y, int w, int h) {
-        Item item = new Item(type, variant, x, y, w, h);
-        item.key = "bento-" + type + "-" + items.size();
-        item.settings.put("borders", "true");
-        items.add(item);
-    }
 
     private static HomeLayout readingPreset(MainActivity host, String style) {
         HomeLayout home = new HomeLayout();

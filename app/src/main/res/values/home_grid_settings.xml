@@ -5,6 +5,18 @@
     <string name="home_grid_columns">Columns</string>
     <string name="home_grid_rows">Rows</string>
     <string name="home_default_borders">Show widget borders by default</string>
+    <string name="home_page_bar">Page bar</string>
+    <string-array name="home_page_bar_contents">
+        <item>Dots</item>
+        <item>Title</item>
+        <item>Reading</item>
+    </string-array>
+    <string name="home_page_bar_title">Page bar title</string>
+    <string name="home_page_bar_position">Page bar position</string>
+    <string-array name="home_page_bar_positions">
+        <item>Top</item>
+        <item>Bottom</item>
+    </string-array>
     <string name="home_grid_gap">Space between widgets</string>
     <string-array name="home_grid_gaps">
         <item>None</item>

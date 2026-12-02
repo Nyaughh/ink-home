@@ -708,7 +708,7 @@ public class MainActivity extends Activity {
      * Readblio-style bottom bar: settings on the left (home while in settings), today's reading
      * time in the middle, and a chevron on the right that opens the menu.
      */
-    private String readingTodayLabel() {
+    String readingTodayLabel() {
         int today = stats == null ? 0 : stats.today();
         int goal = store.dailyGoal();
         return goal > 0 ? getString(R.string.launcher_today_goal, today, goal) : getString(R.string.launcher_today_duration, Stats.hm(this, today));
@@ -778,8 +778,15 @@ public class MainActivity extends Activity {
                 {"wifi", getString(R.string.launcher_wi_fi), (Runnable) this::openWifi, null},
                 {"tune", getString(R.string.launcher_control_panel), (Runnable) () -> { closePanel(); openPanel(); }, null},
         };
-        // Settings has its own button in the bottom bar; it joins the menu only when that bar is in ☰.
+        // Eight items in two rows of four. Settings has its own button in the bottom bar, so it
+        // joins the menu only when that bar is in ☰, and then Home (the Home button does that) leaves.
         if (!fromTop) items = Arrays.copyOfRange(items, 1, items.length);
+        else {
+            Object[][] eight = new Object[items.length - 1][];
+            eight[0] = items[0];
+            System.arraycopy(items, 2, eight, 1, items.length - 2);
+            items = eight;
+        }
         LinearLayout line = null;
         for (int i = 0; i < items.length; i++) {
             if (i % 4 == 0) {

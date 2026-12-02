@@ -55,6 +55,42 @@ final class HomePages {
         };
     }
 
+    /**
+     * The page bar: page dots, optionally after a title of your own or today's reading.
+     * Returns null when there is nothing to show (one page and dots only).
+     */
+    static android.view.View bar(MainActivity host, int pages, int current) {
+        String content = host.store.pageBar();
+        boolean dots = pages > 1;
+        String text = null;
+        if ("title".equals(content)) {
+            text = host.store.pageBarTitle();
+            if (text.isEmpty()) text = null;
+        } else if ("reading".equals(content)) {
+            text = host.readingTodayLabel();
+        }
+        if (text == null && !dots) return null;
+        android.widget.LinearLayout row = host.ink.row();
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL | (text == null ? android.view.Gravity.CENTER_HORIZONTAL : 0));
+        if (text != null) {
+            boolean title = "title".equals(content);
+            android.widget.TextView label = host.ink.oneLine(host.ink.text(text,
+                    title ? dev.inkhome.folio.core.TypeScale.TITLE_SM : dev.inkhome.folio.core.TypeScale.BODY, host.ink.TEXT));
+            if (title) label.setTypeface(label.getTypeface(), android.graphics.Typeface.BOLD);
+            else {
+                label.setBackground(host.ink.pressable());
+                label.setOnClickListener(v -> host.go(MainActivity.Screen.STATS));
+            }
+            row.addView(label, new android.widget.LinearLayout.LayoutParams(-2, -2, 0));
+        }
+        if (dots) {
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(-2, host.ink.dp(32));
+            if (text != null) lp.setMarginStart(host.ink.dp(10));
+            row.addView(new Dots(host, host.ink, pages, current, host::showHomePage), lp);
+        }
+        return row;
+    }
+
     /** One dot per page, the current one filled. Tapping a dot opens that page. */
     static final class Dots extends View {
         private final Ink ink;
@@ -76,6 +112,15 @@ final class HomePages {
         }
 
         private int spacing() { return ink.dp(28); }
+
+        /** Wraps to the dots themselves when not stretched, so it can sit beside a title. */
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            int wanted = count * spacing();
+            int width = MeasureSpec.getMode(widthSpec) == MeasureSpec.EXACTLY ? MeasureSpec.getSize(widthSpec)
+                    : Math.min(wanted, MeasureSpec.getMode(widthSpec) == MeasureSpec.UNSPECIFIED
+                            ? wanted : MeasureSpec.getSize(widthSpec));
+            setMeasuredDimension(width, getDefaultSize(ink.dp(32), heightSpec));
+        }
 
         private float centre(int index) {
             return getWidth() / 2f + (index - (count - 1) / 2f) * spacing();

@@ -1,0 +1,15 @@
+{
+  "inkHomeLayout": 1,
+  "name": "Bento",
+  "grid": { "columns": 4, "rows": 16, "pages": 1 },
+  "look": { "gap": "small", "borders": true },
+  "widgets": [
+    { "type": "current",  "style": "cover",     "page": 1, "x": 0, "y": 0,  "w": 3, "h": 6 },
+    { "type": "apps",     "style": "column",    "page": 1, "x": 3, "y": 0,  "w": 1, "h": 6 },
+    { "type": "clock",    "style": "time only", "page": 1, "x": 0, "y": 6,  "w": 2, "h": 3 },
+    { "type": "month",    "style": "week",      "page": 1, "x": 2, "y": 6,  "w": 2, "h": 3 },
+    { "type": "next",     "style": "covers",    "page": 1, "x": 0, "y": 9,  "w": 2, "h": 7 },
+    { "type": "calendar", "style": "default",   "page": 1, "x": 2, "y": 9,  "w": 2, "h": 5 },
+    { "type": "battery",  "style": "meter",     "page": 1, "x": 2, "y": 14, "w": 2, "h": 2 }
+  ]
+}

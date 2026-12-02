@@ -1,0 +1,88 @@
+package dev.inkhome;
+
+import static org.junit.Assert.*;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.json.JSONObject;
+import org.junit.Test;
+
+public class LayoutPresetsTest {
+    private static String asset(String name) throws Exception {
+        File file = new File("src/main/assets/layouts/" + name);
+        if (!file.exists()) file = new File("app/src/main/assets/layouts/" + name);
+        return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+    }
+
+    @Test public void builtInLayoutsLoadWithNothingSkipped() throws Exception {
+        for (String name : new String[]{"bento.json", "bento-two-pages.json"}) {
+            LayoutPresets.Preset preset = LayoutPresets.parse(asset(name));
+            assertTrue(name + " skipped " + preset.skipped, preset.skipped.isEmpty());
+            assertFalse(preset.name.isEmpty());
+            for (HomeLayout.Item item : preset.layout.items)
+                assertTrue(name + " " + item.type, preset.layout.fits(item, item.x, item.y, item.w, item.h));
+        }
+        LayoutPresets.Preset two = LayoutPresets.parse(asset("bento-two-pages.json"));
+        assertEquals(2, two.layout.pages);
+        assertEquals(7, two.layout.on(0).size());
+        assertEquals(6, two.layout.on(1).size());
+        assertEquals("small", two.look.get("gap"));
+    }
+
+    @Test public void exportRoundTripsAndKeepsPrivateThingsOut() throws Exception {
+        HomeLayout layout = new HomeLayout();
+        layout.addPage();
+        HomeLayout.Item habit = new HomeLayout.Item("habit", "grid", 0, 0, 2, 4);
+        habit.page = 1;
+        habit.settings.put("name", "Study");
+        habit.settings.put("marks", "20000,20001");
+        habit.settings.put("start", "20000");
+        layout.items.add(habit);
+        HomeLayout.Item photo = new HomeLayout.Item("photo", "fit", 2, 0, 2, 4);
+        photo.settings.put("source", "/sdcard/Pictures/me.jpg");
+        layout.items.add(photo);
+        Map<String, String> look = new LinkedHashMap<>();
+        look.put("gap", "large");
+        look.put("borders", "true");
+        String text = LayoutPresets.export(layout, "Mine", look);
+        assertFalse(text.contains("20001"));
+        assertFalse(text.contains("me.jpg"));
+        assertEquals(2, new JSONObject(text).getJSONArray("widgets").getJSONObject(0).getInt("page"));
+
+        LayoutPresets.Preset back = LayoutPresets.parse(text);
+        assertEquals("Mine", back.name);
+        assertEquals(2, back.layout.pages);
+        assertEquals(2, back.layout.items.size());
+        HomeLayout.Item study = back.layout.items.get(0);
+        assertEquals(1, study.page);
+        assertEquals("Study", study.settings.get("name"));
+        assertNull(study.settings.get("marks"));
+        assertEquals("fit", back.layout.items.get(1).variant);
+        assertEquals("large", back.look.get("gap"));
+        assertEquals("true", back.look.get("borders"));
+    }
+
+    @Test public void badWidgetsAreSkippedWithAReason() throws Exception {
+        String text = """
+                {"inkHomeLayout":1,"name":"x","grid":{"columns":4,"rows":16,"pages":1},
+                 "widgets":[
+                   {"type":"clock","style":"default","page":1,"x":0,"y":0,"w":4,"h":3},
+                   {"type":"clock","style":"default","page":1,"x":0,"y":1,"w":2,"h":2},
+                   {"type":"nope","page":1,"x":0,"y":5,"w":1,"h":1},
+                   {"type":"current","page":1,"x":0,"y":8,"w":1,"h":1},
+                   {"type":"clock","page":3,"x":0,"y":8,"w":1,"h":1},
+                   {"type":"clock","style":"weird","page":1,"x":0,"y":12,"w":5,"h":1}
+                 ]}""";
+        LayoutPresets.Preset preset = LayoutPresets.parse(text);
+        assertEquals(1, preset.layout.items.size());
+        assertEquals(5, preset.skipped.size());
+    }
+
+    @Test(expected = org.json.JSONException.class)
+    public void otherFilesAreRefused() throws Exception {
+        LayoutPresets.parse("{\"hello\":1}");
+    }
+}

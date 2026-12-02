@@ -187,9 +187,7 @@ final class HomeEditor {
         toolbarSlot = new FrameLayout(host);
         actions = host.ink.row();
         toolbarAction(actions, R.string.editor_add, this::gallery);
-        toolbarAction(actions, R.string.editor_reset, () -> host.choose(label(R.string.editor_reset_title),
-                new String[]{label(R.string.editor_preset_reading), label(R.string.editor_preset_bento)}, -1,
-                i -> reset(i == 1 ? HomeLayout.bentoPreset() : HomeLayout.preset(host))));
+        toolbarAction(actions, R.string.editor_presets, this::presets);
         toolbarAction(actions, R.string.library_ui_cancel, this::cancel);
         toolbarAction(actions, R.string.service_ui_save, this::save);
         toolbarSlot.addView(actions, new FrameLayout.LayoutParams(-1, -1));
@@ -225,6 +223,7 @@ final class HomeEditor {
     }
 
     private void finish() {
+        pendingLook = null;
         selected = null;
         inspector = null;
         canvas = null;
@@ -241,14 +240,113 @@ final class HomeEditor {
         for (HomeComponent module : HomeComponents.all()) module.beforeSave(host, original);
         draft.save(host);
         for (HomeComponent module : HomeComponents.all()) module.finish(host, draft);
+        if (pendingLook != null) LayoutPresets.applyLook(host.store, pendingLook);
         host.homePage = page;
         finish();
         host.render();
     }
 
+    /** Built-in layouts, then importing a file and exporting this one. */
+    private void presets() {
+        List<String> labels = new ArrayList<>();
+        List<Runnable> picks = new ArrayList<>();
+        labels.add(label(R.string.editor_preset_reading));
+        picks.add(() -> reset(HomeLayout.preset(host), null, false));
+        for (LayoutPresets.Preset preset : builtIn()) {
+            labels.add(preset.name);
+            picks.add(() -> reset(preset.layout, preset.look, true));
+        }
+        labels.add(label(R.string.editor_import));
+        picks.add(this::importLayout);
+        labels.add(label(R.string.editor_export));
+        picks.add(this::exportLayout);
+        host.choose(label(R.string.editor_presets_title), labels.toArray(new String[0]), -1, i -> picks.get(i).run());
+    }
+
+    private List<LayoutPresets.Preset> builtIn() {
+        List<LayoutPresets.Preset> out = new ArrayList<>();
+        try {
+            String[] files = host.getAssets().list("layouts");
+            if (files == null) return out;
+            java.util.Arrays.sort(files);
+            for (String file : files) {
+                try (java.io.InputStream in = host.getAssets().open("layouts/" + file)) {
+                    // InputStream.readAllBytes needs Android 13; read by hand for Android 11.
+                    java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+                    byte[] chunk = new byte[8192];
+                    for (int n; (n = in.read(chunk)) > 0; ) bytes.write(chunk, 0, n);
+                    out.add(LayoutPresets.parse(bytes.toString("UTF-8")));
+                } catch (Exception broken) {
+                    android.util.Log.w("HomeEditor", "Built-in layout " + file + " is invalid", broken);
+                }
+            }
+        } catch (java.io.IOException ignored) { }
+        return out;
+    }
+
+    /** Where exported layouts go, and the first place imports look. */
+    static java.io.File layoutsFolder() {
+        return new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                android.os.Environment.DIRECTORY_DOCUMENTS), "Ink Home/Layouts");
+    }
+
+    private void importLayout() {
+        if (!host.hasFileAccess()) { host.requestFileAccess(); return; }
+        List<java.io.File> files = new ArrayList<>();
+        for (java.io.File dir : new java.io.File[]{layoutsFolder(), android.os.Environment
+                .getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)}) {
+            java.io.File[] found = dir.listFiles((d, name) -> name.toLowerCase(Locale.ROOT).endsWith(".json"));
+            if (found != null) files.addAll(java.util.Arrays.asList(found));
+        }
+        if (files.isEmpty()) {
+            host.sheets.message(label(R.string.editor_import), label(R.string.editor_import_none,
+                    layoutsFolder().getAbsolutePath()), null, null);
+            return;
+        }
+        files.sort((x, y) -> Long.compare(y.lastModified(), x.lastModified()));
+        String[] names = new String[files.size()];
+        for (int i = 0; i < names.length; i++) names[i] = files.get(i).getName();
+        host.choose(label(R.string.editor_import), names, -1, i -> {
+            try {
+                String text = new String(java.nio.file.Files.readAllBytes(files.get(i).toPath()),
+                        java.nio.charset.StandardCharsets.UTF_8);
+                LayoutPresets.Preset preset = LayoutPresets.parse(text);
+                reset(preset.layout, preset.look, true);
+                if (!preset.skipped.isEmpty()) host.toast(label(R.string.editor_import_skipped,
+                        preset.skipped.size(), String.join("; ", preset.skipped)));
+            } catch (Exception e) {
+                host.toast(label(R.string.editor_import_failed, e.getMessage()));
+            }
+        });
+    }
+
+    private void exportLayout() {
+        if (!host.hasFileAccess()) { host.requestFileAccess(); return; }
+        host.sheets.prompt(label(R.string.editor_export_name), label(R.string.editor_export_default), name -> {
+            String title = name.trim().isEmpty() ? label(R.string.editor_export_default) : name.trim();
+            String fileName = title.replaceAll("[^\\p{L}\\p{N} ._-]", "").trim();
+            if (fileName.isEmpty()) fileName = "layout";
+            java.io.File folder = layoutsFolder();
+            java.io.File file = new java.io.File(folder, fileName + ".json");
+            try {
+                if (!folder.isDirectory() && !folder.mkdirs()) throw new java.io.IOException(folder.getPath());
+                java.util.Map<String, String> look = pendingLook != null ? pendingLook : LayoutPresets.look(host.store);
+                java.nio.file.Files.write(file.toPath(), LayoutPresets.export(draft, title, look)
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                host.toast(label(R.string.editor_exported, file.getAbsolutePath()));
+            } catch (Exception e) {
+                host.toast(label(R.string.editor_export_failed, e.getMessage()));
+            }
+        });
+    }
+
+    /** A preset's look (gaps, borders, page bar), applied only if the draft is saved. */
+    private java.util.Map<String, String> pendingLook;
+
     /** Replaces the draft (all pages) with a preset; Save keeps it and Cancel returns to the saved Home. */
-    private void reset(HomeLayout preset) {
-        if (!preset.changeGrid(draft.cols, draft.rows)) {
+    private void reset(HomeLayout preset, java.util.Map<String, String> look, boolean keepGrid) {
+        if (keepGrid) preset = preset.copy();
+        else if (!preset.changeGrid(draft.cols, draft.rows)) {
             host.toast(label(R.string.editor_blocked));
             return;
         }
@@ -258,6 +356,7 @@ final class HomeEditor {
         }
         for (HomeComponent module : HomeComponents.all()) module.prune(host, original, preset);
         draft = preset;
+        pendingLook = look;
         page = 0;
         selected = null;
         host.render();

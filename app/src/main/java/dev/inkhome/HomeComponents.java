@@ -12,7 +12,8 @@ final class HomeComponents {
             CurrentBookTile.COMPONENT, NextBooksTile.COMPONENT, FavoriteAppsTile.COMPONENT,
             ClockTile.COMPONENT, CalendarTile.COMPONENT, ReadingGoalTile.COMPONENT,
             CalendarTile.READING_MONTH, BatteryTile.COMPONENT, PhotoTile.COMPONENT, HabitTile.COMPONENT,
-            StreakTile.COMPONENT, AppTile.COMPONENT, new AndroidWidgetTile()));
+            StreakTile.COMPONENT, ReadingTimeTile.COMPONENT, TextTile.COMPONENT, AppTile.COMPONENT,
+            new AndroidWidgetTile()));
 
     static List<HomeComponent> all() { return ALL; }
     static HomeComponent get(String id) {

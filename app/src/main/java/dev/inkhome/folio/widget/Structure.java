@@ -108,14 +108,6 @@ public final class Structure {
         TextView clock = text(show.time ? time : "", BODY);
         clock.setTypeface(Type.sans(f.context, 600));
         flex(row, clock);
-        if (show.reading != null) {
-            TextView reading = text(show.reading, META);
-            reading.setGravity(Gravity.CENTER);
-            reading.setPadding(f.u(8), 0, f.u(8), 0);
-            reading.setMinHeight(f.u(Tokens.Bar.STATUS));
-            action(reading, null, show.openReading);
-            row.addView(reading);
-        }
         if (show.notifications && notifications > 0) {
             inlineGlyph(row, "bell", -1);
             row.addView(text(String.valueOf(notifications), META));
@@ -129,7 +121,19 @@ public final class Structure {
             FrameLayout menu = icon("menu", show.menuLabel, show.openMenu, Tokens.Bar.STATUS);
             row.addView(menu, new LinearLayout.LayoutParams(f.u(44), f.u(Tokens.Bar.STATUS)));
         }
-        strip.addView(row);
+        if (show.reading == null) strip.addView(row);
+        else {
+            // Today's reading sits in the middle of the bar, whatever is on either side.
+            FrameLayout bar = new FrameLayout(f.context);
+            bar.addView(row, new FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
+            TextView reading = text(show.reading, META);
+            reading.setGravity(Gravity.CENTER);
+            reading.setPadding(f.u(8), 0, f.u(8), 0);
+            reading.setMinHeight(f.u(Tokens.Bar.STATUS));
+            action(reading, null, show.openReading);
+            bar.addView(reading, new FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER));
+            strip.addView(bar);
+        }
         rule(strip, false);
         String notificationCount = f.context.getResources().getQuantityString(
                 R.plurals.reader_ui_notifications, notifications, notifications);

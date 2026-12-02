@@ -211,6 +211,14 @@ final class Store {
     boolean statusBar() { return p.getBoolean("statusBar", true); }
     void setStatusBar(boolean v) { p.edit().putBoolean("statusBar", v).apply(); }
 
+    /** The row with Home's page dots: "dots", "title" (custom text and dots) or "reading" (today's reading and dots). */
+    String pageBar() { return p.getString("pageBar", "dots"); }
+    void setPageBar(String v) { p.edit().putString("pageBar", v).apply(); }
+    boolean pageBarTop() { return p.getBoolean("pageBarTop", false); }
+    void setPageBarTop(boolean v) { p.edit().putBoolean("pageBarTop", v).apply(); }
+    String pageBarTitle() { return p.getString("pageBarTitle", ""); }
+    void setPageBarTitle(String v) { p.edit().putString("pageBarTitle", v).apply(); }
+
     /** Space between Home widgets: 0 none, 1 small, 2 large. */
     int homeGap() { return p.getInt("homeGap", 0); }
     void setHomeGap(int v) { p.edit().putInt("homeGap", v).apply(); }

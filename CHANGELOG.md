@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.0 (2026-12-03)
+
+- Layout presets: the editor's Presets button offers the reading layout, Bento and Bento, two pages, imports a layout file from Documents/Ink Home/Layouts or Download, and exports your Home as a file. Exports leave out habit history, photo locations, chosen apps and Android widgets.
+- A layout creator on the website builds layouts visually or as JSON, checks them, and downloads a file ready to import.
+- New Reading time widget: today's minutes against your goal, with the last seven days' total. New Text widget for a title or note.
+- Settings › Home grid › Page bar shows the page dots alone, after a title of your own, or after today's reading, above or below the widgets.
+- Today's reading in the top bar sits in the middle and is off by default.
+- The ☰ menu has eight items; Home is left to the Home button.
+
 ## 2.4.0 (2026-12-03)
 
 - New Habit widget: name a habit and tap it on Home to mark today. Grid shows your days (weeks across in a wide card, down in a tall one) with the current streak; Ring shows progress towards a target such as 30 days.

@@ -179,6 +179,32 @@ final class SettingsScreen implements Screen {
                     host.store.setHomeGap(i);
                     host.render();
                 });
+        // The page bar: what sits beside the page dots, and whether it is above or below the widgets.
+        String[] contents = {"dots", "title", "reading"};
+        rows.segments(host.getString(R.string.home_page_bar), host.getResources().getStringArray(R.array.home_page_bar_contents),
+                java.util.Arrays.asList(contents).indexOf(host.store.pageBar()), i -> {
+                    host.store.setPageBar(contents[i]);
+                    if ("title".equals(contents[i]) && host.store.pageBarTitle().isEmpty()) askPageTitle(host);
+                    else host.render();
+                });
+        if ("title".equals(host.store.pageBar())) {
+            String title = host.store.pageBarTitle();
+            rows.add(host.getString(R.string.home_page_bar_title), title.isEmpty()
+                    ? host.getString(R.string.settings_ui_none) : title, () -> askPageTitle(host));
+        }
+        rows.segments(host.getString(R.string.home_page_bar_position),
+                host.getResources().getStringArray(R.array.home_page_bar_positions),
+                host.store.pageBarTop() ? 0 : 1, i -> {
+                    host.store.setPageBarTop(i == 0);
+                    host.render();
+                });
+    }
+
+    private static void askPageTitle(MainActivity host) {
+        host.sheets.prompt(host.getString(R.string.home_page_bar_title), host.store.pageBarTitle(), text -> {
+            host.store.setPageBarTitle(text.trim());
+            host.render();
+        });
     }
 
     private void gridDimension(MainActivity host, MainActivity.Rows rows, HomeLayout layout, boolean columns) {
