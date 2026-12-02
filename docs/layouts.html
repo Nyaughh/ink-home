@@ -4,170 +4,207 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ink Home · Layout creator</title>
-<meta name="description" content="Design an Ink Home layout in your browser or as JSON, then import it on your tablet.">
+<meta name="description" content="Arrange an Ink Home layout on a tablet screen in your browser, then import it on your tablet.">
 <style>
   :root { --paper: #f3f2ee; --ink: #141414; --grey: #5c5c5c; --faint: #595753; --rule: #cfcdc6; --bezel: #2a2a2a; --well: #e9e7e1; }
   * { box-sizing: border-box; }
   html, body { background: var(--paper); }
-  body { margin: 0; color: var(--ink); font: 16px/1.55 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
-  main { max-width: 1180px; margin: 0 auto; padding: 48px 20px 40px; }
-  h1 { font-size: 40px; line-height: 1.1; margin: 0 0 10px; letter-spacing: -0.01em; }
-  h2 { font-size: 20px; margin: 0 0 10px; }
-  h3 { font-size: 15px; margin: 18px 0 8px; }
-  p { margin: 0 0 12px; }
+  body { margin: 0; color: var(--ink); font: 16px/1.5 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 760px; margin: 0 auto; padding: 36px 20px 40px; }
+  h1 { font-size: 34px; line-height: 1.1; margin: 0 0 8px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  p { margin: 0 0 10px; }
   a { color: var(--ink); text-underline-offset: 3px; }
-  .lede { color: var(--grey); font-size: 18px; max-width: 62ch; }
+  .lede { color: var(--grey); max-width: 52ch; }
   .meta, .note { color: var(--faint); font-size: 14px; }
   code, pre, textarea { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
-  hr { border: 0; border-top: 1px solid var(--rule); margin: 40px 0; }
 
-  .app { display: grid; grid-template-columns: 300px minmax(300px, 420px) 1fr; gap: 28px; align-items: start; margin-top: 28px; }
-  .panel { border: 1px solid var(--rule); border-radius: 10px; padding: 16px; background: #f7f6f2; }
-  label { display: block; font-size: 13px; color: var(--grey); margin: 10px 0 4px; }
-  select, input[type=text], input[type=number] { width: 100%; padding: 7px 9px; border: 1px solid var(--rule); border-radius: 6px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; }
-  .row { display: flex; gap: 8px; }
-  .row > * { flex: 1; min-width: 0; }
-  button { font: inherit; font-size: 14px; font-weight: 600; padding: 8px 12px; border-radius: 7px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer; }
+  button, select, input { font: inherit; }
+  button { font-size: 15px; font-weight: 600; padding: 10px 16px; border-radius: 10px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer; }
   button.ghost { background: transparent; color: var(--ink); }
+  button.small { padding: 6px 11px; font-size: 14px; border-radius: 8px; }
   button:disabled { opacity: .35; cursor: default; }
-  .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  select, input[type=text], input[type=number] { padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; color: var(--ink); font-size: 15px; }
 
-  .device { background: var(--bezel); border-radius: 22px; padding: 16px 12px 30px; }
-  .screen { background: #fff; aspect-ratio: 758 / 1024; position: relative; overflow: hidden; border-radius: 2px; }
+  /* The tablet */
+  .stage { display: flex; flex-direction: column; align-items: center; margin-top: 22px; }
+  .device { width: min(100%, 420px); background: var(--bezel); border-radius: 26px; padding: 16px 12px 22px; touch-action: none; }
+  .screen { background: #fff; aspect-ratio: 758 / 1024; position: relative; overflow: hidden; border-radius: 3px; }
+  .status { position: absolute; left: 4.5%; right: 4.5%; top: 1%; height: 3.5%; display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--grey); border-bottom: 1px solid #ddd; }
   .bar { position: absolute; left: 4.5%; right: 4.5%; display: flex; align-items: center; gap: 8px; font-size: 12px; height: 4%; }
+  .bar .title { font-weight: 700; }
   .dots { display: flex; gap: 8px; }
-  .dot { width: 7px; height: 7px; border: 1.5px solid var(--ink); border-radius: 50%; cursor: pointer; }
+  .dot { width: 7px; height: 7px; border: 1.5px solid var(--ink); border-radius: 50%; }
   .dot.on { background: var(--ink); }
   .grid { position: absolute; left: 4.5%; right: 4.5%; }
-  .cell { position: absolute; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
-          font-size: 11.5px; line-height: 1.25; padding: 4px; overflow: hidden; cursor: pointer; background: #fff; user-select: none; }
-  .cell.bordered { outline: 1.5px solid var(--ink); outline-offset: -1.5px; }
-  .cell.plain { outline: 1px dashed #b9b6ae; outline-offset: -1px; }
-  .cell b { font-size: 12.5px; }
-  .cell small { color: var(--grey); }
-  .cell.selected { outline: 3px solid var(--ink); outline-offset: -3px; background: var(--well); }
-  .pages { display: flex; align-items: center; justify-content: space-between; margin: 10px 2px 0; color: #ddd; font-size: 13px; }
-  .pages button { padding: 3px 10px; background: transparent; color: #ddd; border-color: #777; }
+  .lines { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .15s;
+           background-image: linear-gradient(to right, #e4e2dc 1px, transparent 1px), linear-gradient(to bottom, #e4e2dc 1px, transparent 1px); }
+  .grid.editing .lines { opacity: 1; }
+  .w { position: absolute; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+       padding: 6px; overflow: hidden; background: #fff; cursor: grab; user-select: none; touch-action: none; }
+  .w.bordered { outline: 1.5px solid var(--ink); outline-offset: -1.5px; }
+  .w.plain { outline: 1px dashed #c2bfb7; outline-offset: -1px; }
+  .w .face { pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; }
+  .w .glyph { font-size: 20px; line-height: 1; }
+  .w b { font-size: 12.5px; line-height: 1.2; }
+  .w small { font-size: 11px; color: var(--grey); }
+  .w.selected { outline: 2.5px solid var(--ink); outline-offset: -2.5px; z-index: 2; }
+  .w.dragging { opacity: .55; cursor: grabbing; z-index: 3; }
+  .handle { position: absolute; width: 18px; height: 18px; right: -1px; bottom: -1px; background: #fff; border: 2px solid var(--ink); cursor: nwse-resize; display: none; touch-action: none; }
+  .w.selected .handle { display: block; }
+  .drop { position: absolute; border: 2px dashed var(--ink); background: rgba(20,20,20,.06); pointer-events: none; z-index: 4; display: none; }
+  .drop.bad { border-color: #b00; background: repeating-linear-gradient(45deg, rgba(176,0,0,.08), rgba(176,0,0,.08) 6px, transparent 6px, transparent 12px); }
 
-  textarea { width: 100%; min-height: 520px; padding: 12px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; color: var(--ink); resize: vertical; }
-  .problems { margin: 10px 0 0; padding: 0; list-style: none; font-size: 13.5px; }
+  .pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; color: #ccc; font-size: 13px; }
+  .pager .dots .dot { border-color: #ddd; cursor: pointer; width: 9px; height: 9px; }
+  .pager .dots .dot.on { background: #ddd; }
+  .pager button { padding: 4px 10px; font-size: 13px; background: transparent; color: #ddd; border-color: #777; border-radius: 7px; }
+
+  .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+
+  /* Selected widget sheet */
+  .sheet { width: min(100%, 420px); border: 1px solid var(--rule); border-radius: 14px; background: #fbfaf7; padding: 14px 16px; margin-top: 14px; display: none; }
+  .sheet.open { display: block; }
+  .sheet header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .sheet header b { font-size: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chip { padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--rule); background: #fff; color: var(--ink); font-weight: 500; font-size: 14px; }
+  .chip.on { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+  .field { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+  .field label { width: 92px; font-size: 14px; color: var(--grey); flex: 0 0 auto; }
+  .field input, .field select { flex: 1; min-width: 0; }
+
+  /* Dialogs */
+  dialog { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 88vh; background: var(--paper); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  dialog::backdrop { background: rgba(20,20,20,.35); }
+  dialog .head { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px 8px; }
+  dialog .body { padding: 6px 18px 18px; overflow: auto; max-height: calc(88vh - 60px); }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .card { text-align: left; background: #fff; color: var(--ink); border: 1.5px solid var(--rule); border-radius: 12px; padding: 12px; font-weight: 400; }
+  .card:hover { border-color: var(--ink); }
+  .card .glyph { font-size: 22px; display: block; margin-bottom: 6px; }
+  .card b { display: block; font-size: 15px; }
+  .card span { font-size: 13px; color: var(--grey); }
+
+  textarea { width: 100%; min-height: 360px; padding: 12px; border: 1px solid var(--rule); border-radius: 10px; background: #fff; color: var(--ink); resize: vertical; }
+  .problems { margin: 10px 0 0; padding: 0; list-style: none; font-size: 14px; }
   .problems li { padding: 6px 10px; border-left: 3px solid var(--ink); background: var(--well); margin-bottom: 6px; }
-  .ok { font-size: 13.5px; color: var(--grey); margin-top: 10px; }
-  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+
+  details { margin-top: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 10px; }
   th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
-  th { font-weight: 600; }
   ol { padding-left: 20px; }
   ol li { margin-bottom: 8px; }
-  footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 48px; color: var(--faint); font-size: 14px; display: flex; gap: 18px; flex-wrap: wrap; }
+  hr { border: 0; border-top: 1px solid var(--rule); margin: 36px 0; }
+  footer { max-width: 760px; margin: 0 auto; padding: 0 20px 48px; color: var(--faint); font-size: 14px; display: flex; gap: 18px; flex-wrap: wrap; }
   footer a { color: var(--grey); }
-  @media (max-width: 1000px) { .app { grid-template-columns: 1fr; } .device { max-width: 420px; margin: 0 auto; } }
 </style>
 </head>
 <body>
 <main>
   <p class="meta"><a href="/">Ink Home</a> › Layout creator</p>
   <h1>Layout creator</h1>
-  <p class="lede">Design a Home layout here, visually or as JSON, then import it on your tablet. Changes on either side update the other.</p>
+  <p class="lede">Arrange your Home on the screen below, just like on the tablet. Drag to move, pull the corner to resize, tap a widget to change it.</p>
 
-  <div class="app">
-    <section class="panel" aria-labelledby="build-heading">
-      <h2 id="build-heading">Build</h2>
-      <label for="template">Start from</label>
-      <div class="row">
-        <select id="template">
-          <option value="blank">Empty layout</option>
-          <option value="bento">Bento</option>
-          <option value="two">Bento, two pages</option>
-        </select>
-        <button class="ghost" id="useTemplate" type="button" style="flex:0 0 auto">Use</button>
+  <div class="stage">
+    <div class="device">
+      <div class="screen" id="screen">
+        <div class="status"><span>9:41</span><span>100%</span></div>
+        <div class="bar" id="bar"></div>
+        <div class="grid" id="grid"><div class="lines" id="lines"></div><div class="drop" id="drop"></div></div>
       </div>
+      <div class="pager">
+        <button type="button" id="removePage" title="Remove this page">− Page</button>
+        <span class="dots" id="pageDots"></span>
+        <button type="button" id="addPage" title="Add a page">+ Page</button>
+      </div>
+    </div>
 
-      <h3>Grid</h3>
-      <div class="row">
-        <div><label for="cols">Columns</label><input id="cols" type="number" min="3" max="6"></div>
-        <div><label for="rows">Rows</label><input id="rows" type="number" min="4" max="16"></div>
-        <div><label for="pagesCount">Pages</label><input id="pagesCount" type="number" min="1" max="9"></div>
-      </div>
-      <div class="row">
-        <div><label for="gap">Space between</label>
-          <select id="gap"><option value="none">None</option><option value="small">Small</option><option value="large">Large</option></select></div>
-        <div><label for="borders">Borders</label>
-          <select id="borders"><option value="true">On</option><option value="false">Off</option></select></div>
-      </div>
-      <div class="row">
-        <div><label for="pageBar">Page bar</label>
-          <select id="pageBar"><option value="dots">Dots</option><option value="title">Title</option><option value="reading">Reading</option></select></div>
-        <div><label for="pageBarTop">Position</label>
-          <select id="pageBarTop"><option value="false">Bottom</option><option value="true">Top</option></select></div>
-      </div>
-      <label for="pageBarTitle">Page bar title</label>
-      <input id="pageBarTitle" type="text" placeholder="My reader">
+    <div class="sheet" id="sheet" aria-live="polite">
+      <header><b id="sheetTitle">Widget</b>
+        <span><button class="small ghost" id="deleteWidget" type="button">Delete</button>
+        <button class="small" id="doneWidget" type="button">Done</button></span></header>
+      <div class="chips" id="styleChips"></div>
+      <div id="sheetFields"></div>
+    </div>
 
-      <h3 id="widgetHeading">Add a widget</h3>
-      <label for="type">Widget</label>
-      <select id="type"></select>
-      <label for="style">Style</label>
-      <select id="style"></select>
-      <div class="row">
-        <div><label for="x">x</label><input id="x" type="number" min="0"></div>
-        <div><label for="y">y</label><input id="y" type="number" min="0"></div>
-        <div><label for="w">Width</label><input id="w" type="number" min="1"></div>
-        <div><label for="h">Height</label><input id="h" type="number" min="1"></div>
-      </div>
-      <div id="optionFields"></div>
-      <div class="buttons">
-        <button id="add" type="button">Add to this page</button>
-        <button id="update" type="button" class="ghost" disabled>Update selected</button>
-        <button id="remove" type="button" class="ghost" disabled>Remove</button>
-      </div>
-      <p class="note" id="hint" style="margin-top:10px">Tap a box in the preview to edit it. Empty fields for x and y use the first free space.</p>
-    </section>
-
-    <section aria-label="Preview">
-      <div class="device">
-        <div class="screen" id="screen">
-          <div class="bar" id="bar"></div>
-          <div class="grid" id="grid"></div>
-        </div>
-        <div class="pages"><button id="prevPage" type="button">‹</button><span id="pageLabel">Page 1 of 1</span><button id="nextPage" type="button">›</button></div>
-      </div>
-      <p class="note" style="text-align:center;margin-top:10px">Proportions of a 758 × 1024 screen such as the Boox C69.</p>
-    </section>
-
-    <section aria-labelledby="json-heading">
-      <h2 id="json-heading">Layout file</h2>
-      <textarea id="json" spellcheck="false" aria-label="Layout JSON"></textarea>
-      <ul class="problems" id="problems"></ul>
-      <p class="ok" id="ok"></p>
-      <div class="buttons">
-        <input id="fileName" type="text" value="my-layout" aria-label="File name" style="width:160px;flex:0 0 auto">
-        <button id="download" type="button">Download .json</button>
-        <button id="copy" type="button" class="ghost">Copy</button>
-      </div>
-    </section>
+    <div class="actions">
+      <button type="button" id="openGallery">+ Add widget</button>
+      <button type="button" class="ghost" id="openLook">Look</button>
+      <button type="button" class="ghost" id="openFile">Templates &amp; file</button>
+    </div>
   </div>
 
-  <hr>
+  <dialog id="gallery">
+    <div class="head"><h2 style="margin:0">Add a widget</h2><button class="small ghost" data-close type="button">Close</button></div>
+    <div class="body"><div class="gallery" id="galleryCards"></div></div>
+  </dialog>
 
-  <h2>Import it on your tablet</h2>
+  <dialog id="look">
+    <div class="head"><h2 style="margin:0">Look</h2><button class="small ghost" data-close type="button">Done</button></div>
+    <div class="body">
+      <div class="field"><label for="gap">Space</label>
+        <select id="gap"><option value="none">None</option><option value="small">Small</option><option value="large">Large</option></select></div>
+      <div class="field"><label for="borders">Borders</label>
+        <select id="borders"><option value="true">On</option><option value="false">Off</option></select></div>
+      <div class="field"><label for="pageBar">Page bar</label>
+        <select id="pageBar"><option value="dots">Dots</option><option value="title">Title and dots</option><option value="reading">Today's reading and dots</option></select></div>
+      <div class="field"><label for="pageBarTitle">Title</label><input id="pageBarTitle" type="text" placeholder="My reader"></div>
+      <div class="field"><label for="pageBarTop">Position</label>
+        <select id="pageBarTop"><option value="false">Below widgets</option><option value="true">Above widgets</option></select></div>
+      <div class="field"><label for="cols">Grid</label>
+        <input id="cols" type="number" min="3" max="6" style="max-width:80px"> <span>columns ×</span>
+        <input id="rows" type="number" min="4" max="16" style="max-width:80px"> <span>rows</span></div>
+      <p class="note">Shrinking the grid can leave widgets outside it; they're marked so you can move them.</p>
+    </div>
+  </dialog>
+
+  <dialog id="file">
+    <div class="head"><h2 style="margin:0">Templates &amp; file</h2><button class="small ghost" data-close type="button">Done</button></div>
+    <div class="body">
+      <p><b>Start from</b></p>
+      <div class="actions" style="justify-content:flex-start;margin-top:0">
+        <button class="small ghost" data-template="blank" type="button">Empty</button>
+        <button class="small ghost" data-template="bento" type="button">Bento</button>
+        <button class="small ghost" data-template="two" type="button">Bento, two pages</button>
+      </div>
+      <p style="margin-top:16px"><b>File</b></p>
+      <div class="field"><label for="layoutName">Name</label><input id="layoutName" type="text" placeholder="My layout"></div>
+      <div class="actions" style="justify-content:flex-start;margin-top:4px">
+        <button class="small" id="download" type="button">Download .json</button>
+        <button class="small ghost" id="copy" type="button">Copy</button>
+        <button class="small ghost" id="openJson" type="button">Open a .json…</button>
+        <input type="file" id="fileInput" accept=".json,application/json" hidden>
+      </div>
+      <details id="codeBox">
+        <summary>Edit as code</summary>
+        <textarea id="json" spellcheck="false" aria-label="Layout JSON"></textarea>
+      </details>
+      <ul class="problems" id="problems"></ul>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast"></div>
+
+  <hr>
+  <h2>Put it on your tablet</h2>
   <ol>
-    <li>Copy the <code>.json</code> file to the tablet's <code>Documents/Ink Home/Layouts</code> folder, or to <code>Download</code>.</li>
-    <li>On Home, hold an empty spot (or any widget, then <strong>Edit layout</strong>).</li>
-    <li>Tap <strong>Presets</strong>, then <strong>Import from file…</strong>, and pick the file.</li>
-    <li>Check it, then tap <strong>Save</strong>. <strong>Cancel</strong> leaves your Home as it was.</li>
+    <li>Download the layout and copy it to the tablet's <code>Documents/Ink Home/Layouts</code> folder, or to <code>Download</code>.</li>
+    <li>On Home, hold an empty spot (or a widget, then <strong>Edit layout</strong>).</li>
+    <li>Tap <strong>Presets</strong> › <strong>Import from file…</strong> and pick it. Check it, then <strong>Save</strong>.</li>
   </ol>
-  <p class="note">In the same menu, <strong>Export this layout…</strong> saves your current Home to <code>Documents/Ink Home/Layouts</code>, ready to share or edit here. Exports leave out habit history, photo locations, chosen apps and Android widgets, which only make sense on one tablet. Those widgets ask you to choose again after an import.</p>
+  <p class="note">Photos, app shortcuts and habit history are chosen on the tablet, so those widgets ask after an import.</p>
 
-  <hr>
-
-  <h2>The format</h2>
-  <p>A layout is one JSON object. Pages are numbered from 1. <code>x</code> and <code>y</code> count cells from 0 at the top left; <code>w</code> and <code>h</code> are the size in cells. Widgets on the same page may not overlap or leave the grid.</p>
-  <pre id="formatExample" style="background:var(--well);border:1px solid var(--rule);border-radius:8px;padding:14px 16px;overflow-x:auto"></pre>
-  <table>
-    <thead><tr><th>type</th><th>Widget</th><th>style</th><th>Smallest size</th><th>options</th></tr></thead>
-    <tbody id="catalog"></tbody>
-  </table>
-  <p class="note" style="margin-top:12px">Every widget also accepts <code>"borders": "default" | "true" | "false"</code> and <code>"compact": "true"</code>. Unknown widgets, impossible sizes and overlaps are skipped on import, with a note saying which.</p>
+  <details>
+    <summary>The file format</summary>
+    <p style="margin-top:10px">One JSON object. Pages count from 1; <code>x</code> and <code>y</code> count cells from 0 at the top left; <code>w</code> and <code>h</code> are sizes in cells. Widgets on a page may not overlap.</p>
+    <pre id="formatExample" style="background:var(--well);border:1px solid var(--rule);border-radius:8px;padding:14px 16px;overflow-x:auto"></pre>
+    <table><thead><tr><th>type</th><th>Widget</th><th>style</th><th>Smallest</th><th>options</th></tr></thead><tbody id="catalog"></tbody></table>
+    <p class="note" style="margin-top:10px">Every widget also takes <code>"borders": "default" | "true" | "false"</code> and <code>"compact": "true"</code>.</p>
+  </details>
 </main>
 <footer>
   <a href="/">Ink Home</a>
@@ -176,22 +213,22 @@
 </footer>
 
 <script>
-// Kept in step with the app's widget registry (HomeComponents.java). Square widgets must have w == h.
+// Kept in step with the app's widget registry (HomeComponents.java). Square widgets need w == h.
 const WIDGETS = {
-  current:  { name: "Current book",   styles: ["cover", "shelf", "minimal"], min: [2, 3] },
-  next:     { name: "Up next",        styles: ["list", "covers"],            min: [2, 2], options: { count: "0–12 (0 = fit)" } },
-  apps:     { name: "Favorite apps",  styles: ["row", "column", "grid"],     min: [1, 2], options: { count: "0–12 (0 = fit)" } },
-  clock:    { name: "Clock",          styles: ["default", "time only"],      min: [1, 1] },
-  calendar: { name: "Calendar",       styles: ["default", "day"],            min: [1, 1] },
-  goal:     { name: "Reading goal",   styles: ["default", "percentage"],     min: [1, 1], square: true },
-  month:    { name: "Reading month",  styles: ["default", "week"],           min: [1, 1] },
-  today:    { name: "Reading time",   styles: ["default"],                   min: [1, 1] },
-  streak:   { name: "Reading streak", styles: ["default"],                   min: [1, 1] },
-  battery:  { name: "Battery",        styles: ["default", "meter"],          min: [1, 1] },
-  photo:    { name: "Photo",          styles: ["fill", "fit"],               min: [1, 1], options: { change: "daily | hourly" } },
-  habit:    { name: "Habit",          styles: ["grid", "ring"],              min: [1, 1], options: { name: "text", target: "7 | 14 | 21 | 30 | 60 | 100" } },
-  text:     { name: "Text",           styles: ["title", "left", "centre"],   min: [1, 1], options: { text: "text" } },
-  app:      { name: "App",            styles: ["icon", "named"],             min: [1, 1] },
+  current:  { name: "Current book",   glyph: "📖", styles: ["cover", "shelf", "minimal"], min: [2, 3], size: [4, 5] },
+  next:     { name: "Up next",        glyph: "📚", styles: ["list", "covers"],            min: [2, 2], size: [2, 4], options: { count: { label: "Books", type: "select", values: ["0","1","2","3","4","5","6","8","10","12"], hint: "0 = as many as fit" } } },
+  apps:     { name: "Favorite apps",  glyph: "◻", styles: ["row", "column", "grid"],     min: [1, 2], size: [4, 3], options: { count: { label: "Apps", type: "select", values: ["0","2","3","4","5","6","8","10","12"] } } },
+  clock:    { name: "Clock",          glyph: "🕘", styles: ["default", "time only"],      min: [1, 1], size: [2, 3] },
+  calendar: { name: "Calendar",       glyph: "📅", styles: ["default", "day"],            min: [1, 1], size: [2, 4] },
+  goal:     { name: "Reading goal",   glyph: "◯", styles: ["default", "percentage"],     min: [1, 1], size: [2, 2], square: true },
+  month:    { name: "Reading month",  glyph: "▦", styles: ["default", "week"],           min: [1, 1], size: [2, 3] },
+  today:    { name: "Reading time",   glyph: "⏱", styles: ["default"],                   min: [1, 1], size: [2, 3] },
+  streak:   { name: "Reading streak", glyph: "🔥", styles: ["default"],                   min: [1, 1], size: [2, 3] },
+  battery:  { name: "Battery",        glyph: "▭", styles: ["default", "meter"],          min: [1, 1], size: [2, 2] },
+  photo:    { name: "Photo",          glyph: "🖼", styles: ["fill", "fit"],               min: [1, 1], size: [2, 3], options: { change: { label: "Changes", type: "select", values: ["daily", "hourly"] } } },
+  habit:    { name: "Habit",          glyph: "✓", styles: ["grid", "ring"],              min: [1, 1], size: [2, 4], options: { name: { label: "Name", type: "text" }, target: { label: "Target days", type: "select", values: ["30","7","14","21","60","100"] } } },
+  text:     { name: "Text",           glyph: "T", styles: ["title", "left", "centre"],   min: [1, 1], size: [4, 2], options: { text: { label: "Text", type: "text" } } },
+  app:      { name: "App",            glyph: "▢", styles: ["icon", "named"],             min: [1, 1], size: [1, 3] },
 };
 
 const TEMPLATES = {
@@ -225,252 +262,352 @@ const TEMPLATES = {
 };
 
 const $ = id => document.getElementById(id);
+const clone = v => JSON.parse(JSON.stringify(v));
 let doc = clone(TEMPLATES.bento);
-let page = 1;          // page shown in the preview, from 1
-let selected = -1;     // index into doc.widgets
-let jsonFocus = false; // while typing JSON, don't rewrite the textarea under the cursor
+let page = 1, selected = -1;
 
-function clone(v) { return JSON.parse(JSON.stringify(v)); }
-
-/** The same checks the app makes on import. Returns a list of problems, each with the widget index. */
+// ---------------------------------------------------------------- rules (same as the app's import)
+function dims() {
+  const g = doc.grid || {};
+  return { cols: g.columns ?? 4, rows: g.rows ?? 16, pages: Math.max(1, g.pages ?? 1) };
+}
 function check(d) {
   const problems = [];
-  if (!d || d.inkHomeLayout !== 1) problems.push({ i: -1, text: 'Needs "inkHomeLayout": 1 at the top.' });
-  const g = (d && d.grid) || {};
-  const cols = g.columns ?? 4, rows = g.rows ?? 16, pages = g.pages ?? 1;
+  if (!d || d.inkHomeLayout !== 1) problems.push({ i: -1, text: 'Needs "inkHomeLayout": 1.' });
+  const g = (d && d.grid) || {}, cols = g.columns ?? 4, rows = g.rows ?? 16, pages = g.pages ?? 1;
   if (!(cols >= 3 && cols <= 6)) problems.push({ i: -1, text: "Columns must be 3 to 6." });
   if (!(rows >= 4 && rows <= 16)) problems.push({ i: -1, text: "Rows must be 4 to 16." });
   if (!(pages >= 1 && pages <= 9)) problems.push({ i: -1, text: "Pages must be 1 to 9." });
   const taken = {};
   ((d && d.widgets) || []).forEach((w, i) => {
-    const kind = WIDGETS[w.type];
-    const at = `#${i + 1} ${w.type || "?"}`;
-    if (!kind) return problems.push({ i, text: `${at}: unknown widget type.` });
-    if (w.style && !kind.styles.includes(w.style)) problems.push({ i, text: `${at}: style "${w.style}" isn't one of ${kind.styles.join(", ")} (the first is used).` });
+    const kind = WIDGETS[w.type], at = `${kind ? kind.name : w.type || "?"} (#${i + 1})`;
+    if (!kind) return problems.push({ i, text: `${at}: unknown widget.` });
     const p = w.page ?? 1;
     if (!(p >= 1 && p <= pages)) return problems.push({ i, text: `${at}: page ${p} doesn't exist.` });
     if (!(w.w >= kind.min[0] && w.h >= kind.min[1])) return problems.push({ i, text: `${at}: at least ${kind.min[0]} × ${kind.min[1]}.` });
-    if (kind.square && w.w !== w.h) return problems.push({ i, text: `${at}: must be square (w equal to h).` });
-    if (!(w.x >= 0 && w.y >= 0 && w.x + w.w <= cols && w.y + w.h <= rows)) return problems.push({ i, text: `${at}: leaves the ${cols} × ${rows} grid.` });
-    for (let y = w.y; y < w.y + w.h; y++) for (let x = w.x; x < w.x + w.w; x++) {
-      const key = `${p}:${x}:${y}`;
-      if (taken[key] !== undefined) return problems.push({ i, text: `${at}: overlaps #${taken[key] + 1}.` });
-    }
+    if (kind.square && w.w !== w.h) return problems.push({ i, text: `${at}: must be square.` });
+    if (!(w.x >= 0 && w.y >= 0 && w.x + w.w <= cols && w.y + w.h <= rows)) return problems.push({ i, text: `${at}: outside the grid.` });
+    for (let y = w.y; y < w.y + w.h; y++) for (let x = w.x; x < w.x + w.w; x++)
+      if (taken[`${p}:${x}:${y}`] !== undefined) return problems.push({ i, text: `${at}: overlaps another widget.` });
     for (let y = w.y; y < w.y + w.h; y++) for (let x = w.x; x < w.x + w.w; x++) taken[`${p}:${x}:${y}`] = i;
   });
   return problems;
 }
-
-function gapPx() { return { none: 0, small: 5, large: 9 }[(doc.look || {}).gap || "none"] ?? 0; }
-
-function render() {
-  const g = doc.grid || {};
-  const cols = g.columns ?? 4, rows = g.rows ?? 16, pages = Math.max(1, g.pages ?? 1);
-  page = Math.min(Math.max(1, page), pages);
-  const look = doc.look || {};
-  const bordersOn = look.borders !== false && look.borders !== "false";
-  const top = look.pageBarTop === true || look.pageBarTop === "true";
-  const problems = check(doc);
-  const bad = new Set(problems.map(p => p.i));
-
-  // Page bar
-  const bar = $("bar");
-  bar.innerHTML = "";
-  let text = "";
-  if (look.pageBar === "title") text = look.pageBarTitle || "";
-  if (look.pageBar === "reading") text = "Today 12 / 30 min";
-  const showBar = text || pages > 1;
-  bar.style.display = showBar ? "flex" : "none";
-  bar.style.justifyContent = text ? "flex-start" : "center";
-  bar.style.top = top ? "3%" : "";
-  bar.style.bottom = top ? "" : "1.5%";
-  if (text) { const s = document.createElement("span"); s.textContent = text; if (look.pageBar === "title") s.style.fontWeight = 700; bar.append(s); }
-  if (pages > 1) {
-    const dots = document.createElement("span"); dots.className = "dots";
-    for (let i = 1; i <= pages; i++) {
-      const d = document.createElement("span"); d.className = "dot" + (i === page ? " on" : "");
-      d.title = `Page ${i}`; d.onclick = () => { page = i; selected = -1; render(); };
-      dots.append(d);
-    }
-    bar.append(dots);
-  }
-  const grid = $("grid");
-  grid.style.top = showBar && top ? "8%" : "3%";
-  grid.style.bottom = showBar && !top ? "6.5%" : "3%";
-
-  // Widgets on this page
-  grid.innerHTML = "";
-  const gap = gapPx();
-  (doc.widgets || []).forEach((w, i) => {
-    if ((w.page ?? 1) !== page || !WIDGETS[w.type]) return;
-    const cell = document.createElement("div");
-    const own = (w.options || {}).borders;
-    const framed = own === "true" ? true : own === "false" ? false : bordersOn;
-    cell.className = "cell " + (framed ? "bordered" : "plain") + (i === selected ? " selected" : "");
-    const left = w.x / cols * 100, width = w.w / cols * 100, topPct = w.y / rows * 100, height = w.h / rows * 100;
-    const inL = w.x > 0 ? gap / 2 : 0, inR = w.x + w.w < cols ? gap / 2 : 0, inT = w.y > 0 ? gap / 2 : 0, inB = w.y + w.h < rows ? gap / 2 : 0;
-    cell.style.left = `calc(${left}% + ${inL}px)`; cell.style.width = `calc(${width}% - ${inL + inR}px)`;
-    cell.style.top = `calc(${topPct}% + ${inT}px)`; cell.style.height = `calc(${height}% - ${inT + inB}px)`;
-    if (bad.has(i)) cell.style.background = "repeating-linear-gradient(45deg,#fff,#fff 6px,#eee 6px,#eee 12px)";
-    const name = (w.options && (w.options.name || w.options.text)) || WIDGETS[w.type].name;
-    cell.innerHTML = `<b></b><small></small>`;
-    cell.querySelector("b").textContent = name;
-    cell.querySelector("small").textContent = `${w.style || WIDGETS[w.type].styles[0]} · ${w.w}×${w.h}`;
-    cell.onclick = () => select(i);
-    grid.append(cell);
-  });
-  $("pageLabel").textContent = `Page ${page} of ${pages}`;
-  $("prevPage").disabled = page <= 1;
-  $("nextPage").disabled = page >= pages;
-
-  // Problems
-  const list = $("problems");
-  list.innerHTML = "";
-  problems.forEach(p => { const li = document.createElement("li"); li.textContent = p.text; list.append(li); });
-  $("ok").textContent = problems.length ? "" : `Ready to import: ${(doc.widgets || []).length} widgets on ${pages} page${pages > 1 ? "s" : ""}.`;
-
-  // Form fields that mirror the document
-  $("cols").value = cols; $("rows").value = rows; $("pagesCount").value = pages;
-  $("gap").value = look.gap || "none"; $("borders").value = String(bordersOn);
-  $("pageBar").value = look.pageBar || "dots"; $("pageBarTop").value = String(top);
-  if (document.activeElement !== $("pageBarTitle")) $("pageBarTitle").value = look.pageBarTitle || "";
-  if (!jsonFocus) $("json").value = JSON.stringify(doc, null, 2);
+/** Would widget i fit at this rectangle on its page? */
+function fits(i, x, y, w, h, p) {
+  const { cols, rows } = dims();
+  if (x < 0 || y < 0 || x + w > cols || y + h > rows) return false;
+  return !doc.widgets.some((o, j) => j !== i && (o.page ?? 1) === p &&
+    x < o.x + o.w && x + w > o.x && y < o.y + o.h && y + h > o.y);
 }
-
-function fillStyles(type, style) {
-  const kind = WIDGETS[type];
-  $("style").innerHTML = kind.styles.map(s => `<option>${s}</option>`).join("");
-  $("style").value = style || kind.styles[0];
-  const fields = $("optionFields");
-  fields.innerHTML = "";
-  Object.entries(kind.options || {}).forEach(([key, hint]) => {
-    const l = document.createElement("label"); l.textContent = key; l.htmlFor = "opt-" + key;
-    const input = document.createElement("input"); input.type = "text"; input.id = "opt-" + key; input.placeholder = hint;
-    input.dataset.key = key;
-    fields.append(l, input);
-  });
-}
-
-function formWidget() {
-  const type = $("type").value, kind = WIDGETS[type];
-  const num = id => $(id).value === "" ? null : Number($(id).value);
-  const w = { type, style: $("style").value, page, x: num("x"), y: num("y"), w: num("w") ?? kind.min[0], h: num("h") ?? kind.min[1] };
-  if (kind.square) w.h = w.w;
-  const options = {};
-  $("optionFields").querySelectorAll("input").forEach(i => { if (i.value.trim()) options[i.dataset.key] = i.value.trim(); });
-  if (Object.keys(options).length) w.options = options;
-  return w;
-}
-
-/** First free spot on this page for a w × h widget, scanning rows top to bottom. */
-function firstFree(w, ignore) {
-  const g = doc.grid, taken = new Set();
-  doc.widgets.forEach((o, i) => {
-    if (i === ignore || (o.page ?? 1) !== page) return;
-    for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) taken.add(`${x}:${y}`);
-  });
-  for (let y = 0; y + w.h <= g.rows; y++) for (let x = 0; x + w.w <= g.columns; x++) {
-    let free = true;
-    for (let yy = y; yy < y + w.h && free; yy++) for (let xx = x; xx < x + w.w && free; xx++) if (taken.has(`${xx}:${yy}`)) free = false;
-    if (free) return { x, y };
-  }
+function firstFree(w, h, p) {
+  const { cols, rows } = dims();
+  for (let y = 0; y + h <= rows; y++) for (let x = 0; x + w <= cols; x++) if (fits(-1, x, y, w, h, p)) return { x, y };
   return null;
 }
 
-function select(i) {
-  selected = i;
-  const w = doc.widgets[i];
-  $("widgetHeading").textContent = i < 0 ? "Add a widget" : `Edit #${i + 1}`;
-  $("update").disabled = $("remove").disabled = i < 0;
-  if (i < 0) { $("x").value = ""; $("y").value = ""; }
-  if (i >= 0) {
-    $("type").value = w.type; fillStyles(w.type, w.style);
-    $("x").value = w.x; $("y").value = w.y; $("w").value = w.w; $("h").value = w.h;
-    Object.entries(w.options || {}).forEach(([k, v]) => { const f = $("opt-" + k); if (f) f.value = v; });
+// ---------------------------------------------------------------- drawing
+function gapPx() { return { none: 0, small: 6, large: 11 }[(doc.look || {}).gap || "none"] ?? 0; }
+function frame() {
+  const look = doc.look || {};
+  const top = look.pageBarTop === true || look.pageBarTop === "true";
+  const text = look.pageBar === "title" ? (look.pageBarTitle || "") : look.pageBar === "reading" ? "Today 12 / 30 min" : "";
+  const showBar = !!text || dims().pages > 1;
+  return { top, text, showBar };
+}
+function rectOf(w) {
+  const { cols, rows } = dims(), gap = gapPx();
+  const inL = w.x > 0 ? gap / 2 : 0, inR = w.x + w.w < cols ? gap / 2 : 0, inT = w.y > 0 ? gap / 2 : 0, inB = w.y + w.h < rows ? gap / 2 : 0;
+  return { left: `calc(${w.x / cols * 100}% + ${inL}px)`, width: `calc(${w.w / cols * 100}% - ${inL + inR}px)`,
+           top: `calc(${w.y / rows * 100}% + ${inT}px)`, height: `calc(${w.h / rows * 100}% - ${inT + inB}px)` };
+}
+function render() {
+  const { cols, rows, pages } = dims();
+  page = Math.min(Math.max(1, page), pages);
+  const look = doc.look || {};
+  const bordersOn = look.borders !== false && look.borders !== "false";
+  const { top, text, showBar } = frame();
+  const bad = new Set(check(doc).map(p => p.i));
+
+  const bar = $("bar");
+  bar.innerHTML = "";
+  bar.style.display = showBar ? "flex" : "none";
+  bar.style.justifyContent = text ? "flex-start" : "center";
+  bar.style.top = top ? "5.5%" : ""; bar.style.bottom = top ? "" : "1.5%";
+  if (text) { const s = document.createElement("span"); s.textContent = text; if (look.pageBar === "title") s.className = "title"; bar.append(s); }
+  if (pages > 1) bar.append(dotsFor(pages, false));
+
+  const grid = $("grid");
+  grid.style.top = showBar && top ? "10.5%" : "6%";
+  grid.style.bottom = showBar && !top ? "6.5%" : "2.5%";
+  $("lines").style.backgroundSize = `${100 / cols}% ${100 / rows}%`;
+  grid.querySelectorAll(".w").forEach(n => n.remove());
+  doc.widgets.forEach((w, i) => {
+    const kind = WIDGETS[w.type];
+    if ((w.page ?? 1) !== page || !kind) return;
+    const own = (w.options || {}).borders;
+    const framed = own === "true" ? true : own === "false" ? false : bordersOn;
+    const el = document.createElement("div");
+    el.className = "w " + (framed ? "bordered" : "plain") + (i === selected ? " selected" : "");
+    Object.assign(el.style, rectOf(w));
+    if (bad.has(i)) el.style.background = "repeating-linear-gradient(45deg,#fff,#fff 6px,#f3dede 6px,#f3dede 12px)";
+    const label = (w.options && (w.options.name || w.options.text)) || kind.name;
+    el.innerHTML = `<div class="face"><span class="glyph"></span><b></b><small></small></div><div class="handle" title="Resize"></div>`;
+    el.querySelector(".glyph").textContent = kind.glyph;
+    el.querySelector("b").textContent = label;
+    el.querySelector("small").textContent = (w.style || kind.styles[0]);
+    el.dataset.i = i;
+    grid.append(el);
+  });
+  const pd = $("pageDots"); pd.innerHTML = ""; pd.append(dotsFor(pages, true));
+  $("removePage").disabled = pages <= 1;
+  $("addPage").disabled = pages >= 9;
+  renderSheet();
+  syncLook();
+  if (!$("json").matches(":focus")) $("json").value = JSON.stringify(doc, null, 2);
+  const list = $("problems"); list.innerHTML = "";
+  check(doc).forEach(p => { const li = document.createElement("li"); li.textContent = p.text; list.append(li); });
+}
+function dotsFor(pages, clickable) {
+  const dots = document.createElement("span"); dots.className = "dots";
+  for (let n = 1; n <= pages; n++) {
+    const d = document.createElement("span"); d.className = "dot" + (n === page ? " on" : "");
+    if (clickable) { d.title = `Page ${n}`; d.onclick = () => { page = n; selected = -1; render(); }; }
+    dots.append(d);
   }
+  return dots;
+}
+
+// ---------------------------------------------------------------- selected widget sheet
+function renderSheet() {
+  const sheet = $("sheet");
+  const w = doc.widgets[selected];
+  if (!w || (w.page ?? 1) !== page) { sheet.classList.remove("open"); return; }
+  const kind = WIDGETS[w.type];
+  sheet.classList.add("open");
+  $("sheetTitle").textContent = `${kind.name} · ${w.w} × ${w.h}`;
+  const chips = $("styleChips"); chips.innerHTML = "";
+  kind.styles.forEach(s => {
+    const c = document.createElement("button"); c.type = "button"; c.className = "chip" + ((w.style || kind.styles[0]) === s ? " on" : "");
+    c.textContent = s; c.onclick = () => { w.style = s; render(); };
+    chips.append(c);
+  });
+  if (kind.styles.length < 2) chips.innerHTML = "";
+  const fields = $("sheetFields"); fields.innerHTML = "";
+  const opts = Object.assign({}, kind.options || {}, { borders: { label: "Border", type: "select", values: ["default", "true", "false"], names: ["As set in Look", "On", "Off"] } });
+  Object.entries(opts).forEach(([key, spec]) => {
+    const row = document.createElement("div"); row.className = "field";
+    const label = document.createElement("label"); label.textContent = spec.label; label.htmlFor = "f-" + key;
+    let input;
+    if (spec.type === "select") {
+      input = document.createElement("select");
+      spec.values.forEach((v, n) => { const o = document.createElement("option"); o.value = v; o.textContent = spec.names ? spec.names[n] : v; input.append(o); });
+      input.value = (w.options || {})[key] ?? spec.values[0];
+      input.onchange = () => setOption(w, key, input.value, spec.values[0]);
+    } else {
+      input = document.createElement("input"); input.type = "text"; input.value = (w.options || {})[key] ?? "";
+      input.placeholder = key === "name" ? "Habit" : "My reader";
+      input.oninput = () => { setOption(w, key, input.value.trim(), ""); redrawLabels(); };
+    }
+    input.id = "f-" + key;
+    row.append(label, input); fields.append(row);
+  });
+}
+function setOption(w, key, value, empty) {
+  w.options = w.options || {};
+  if (value === empty || value === "") delete w.options[key]; else w.options[key] = value;
+  if (!Object.keys(w.options).length) delete w.options;
+  render();
+}
+function redrawLabels() {
+  // Typing in the sheet updates the widget face without rebuilding the sheet under the cursor.
+  document.querySelectorAll("#grid .w").forEach(el => {
+    const w = doc.widgets[+el.dataset.i];
+    el.querySelector("b").textContent = (w.options && (w.options.name || w.options.text)) || WIDGETS[w.type].name;
+  });
+  if (!$("json").matches(":focus")) $("json").value = JSON.stringify(doc, null, 2);
+}
+$("deleteWidget").onclick = () => { if (selected >= 0) { doc.widgets.splice(selected, 1); selected = -1; render(); } };
+$("doneWidget").onclick = () => { selected = -1; render(); };
+
+// ---------------------------------------------------------------- drag to move, corner to resize
+let drag = null;
+$("grid").addEventListener("pointerdown", e => {
+  const el = e.target.closest(".w");
+  if (!el) { selected = -1; render(); return; }
+  const i = +el.dataset.i, w = doc.widgets[i];
+  const box = $("grid").getBoundingClientRect(), { cols, rows } = dims();
+  drag = { i, mode: e.target.classList.contains("handle") ? "resize" : "move", startX: e.clientX, startY: e.clientY,
+           cw: box.width / cols, ch: box.height / rows, from: { x: w.x, y: w.y, w: w.w, h: w.h }, moved: false, el, to: null };
+  try { el.setPointerCapture(e.pointerId); } catch { /* synthetic or already-released pointer */ }
+  e.preventDefault();
+});
+$("grid").addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
+  if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+  if (!drag.moved) { drag.moved = true; selected = drag.i; drag.el.classList.add("dragging", "selected"); $("grid").classList.add("editing"); }
+  const w = doc.widgets[drag.i], kind = WIDGETS[w.type], f = drag.from, { cols, rows } = dims();
+  let to;
+  if (drag.mode === "move") {
+    to = { x: Math.max(0, Math.min(cols - f.w, f.x + Math.round(dx / drag.cw))),
+           y: Math.max(0, Math.min(rows - f.h, f.y + Math.round(dy / drag.ch))), w: f.w, h: f.h };
+  } else {
+    let nw = Math.max(kind.min[0], Math.min(cols - f.x, f.w + Math.round(dx / drag.cw)));
+    let nh = Math.max(kind.min[1], Math.min(rows - f.y, f.h + Math.round(dy / drag.ch)));
+    if (kind.square) { const s = Math.min(Math.max(nw, nh), cols - f.x, rows - f.y); nw = nh = s; }
+    to = { x: f.x, y: f.y, w: nw, h: nh };
+  }
+  drag.to = to;
+  const drop = $("drop");
+  Object.assign(drop.style, rectOf(to), { display: "block" });
+  drop.classList.toggle("bad", !fits(drag.i, to.x, to.y, to.w, to.h, w.page ?? 1));
+  if (drag.mode === "move") { drag.el.style.transform = `translate(${dx}px, ${dy}px)`; }
+});
+function endDrag() {
+  if (!drag) return;
+  const { i, to, moved } = drag;
+  const w = doc.widgets[i];
+  $("drop").style.display = "none";
+  $("grid").classList.remove("editing");
+  drag = null;
+  if (!moved) { selected = selected === i ? -1 : i; render(); return; }
+  if (to && fits(i, to.x, to.y, to.w, to.h, w.page ?? 1)) Object.assign(w, to);
+  else toast("No room there");
+  selected = i;
+  render();
+}
+$("grid").addEventListener("pointerup", endDrag);
+$("grid").addEventListener("pointercancel", endDrag);
+document.addEventListener("keydown", e => {
+  if (selected < 0 || e.target.matches("input, textarea, select")) return;
+  if (e.key === "Delete" || e.key === "Backspace") { doc.widgets.splice(selected, 1); selected = -1; render(); e.preventDefault(); return; }
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!step) return;
+  const w = doc.widgets[selected];
+  const to = e.shiftKey ? { x: w.x, y: w.y, w: w.w + step[0], h: w.h + step[1] } : { x: w.x + step[0], y: w.y + step[1], w: w.w, h: w.h };
+  const kind = WIDGETS[w.type];
+  // Square widgets grow and shrink on both sides together.
+  if (kind.square && e.shiftKey) to.w = to.h = w.w + step[0] + step[1];
+  if (to.w >= kind.min[0] && to.h >= kind.min[1] && fits(selected, to.x, to.y, to.w, to.h, w.page ?? 1)) { Object.assign(w, to); render(); }
+  e.preventDefault();
+});
+
+// ---------------------------------------------------------------- pages
+$("addPage").onclick = () => { const d = dims(); if (d.pages >= 9) return; doc.grid.pages = d.pages + 1; page = d.pages + 1; selected = -1; render(); };
+$("removePage").onclick = () => {
+  const d = dims(); if (d.pages <= 1) return;
+  const count = doc.widgets.filter(w => (w.page ?? 1) === page).length;
+  if (count && !confirm(`Remove page ${page} and its ${count} widget${count > 1 ? "s" : ""}?`)) return;
+  doc.widgets = doc.widgets.filter(w => (w.page ?? 1) !== page);
+  doc.widgets.forEach(w => { if ((w.page ?? 1) > page) w.page = (w.page ?? 1) - 1; });
+  doc.grid.pages = d.pages - 1; selected = -1; render();
+};
+
+// ---------------------------------------------------------------- add widget gallery
+Object.entries(WIDGETS).forEach(([type, kind]) => {
+  const card = document.createElement("button"); card.type = "button"; card.className = "card";
+  card.innerHTML = `<span class="glyph"></span><b></b><span></span>`;
+  card.querySelector(".glyph").textContent = kind.glyph;
+  card.querySelector("b").textContent = kind.name;
+  card.querySelector("span:last-child").textContent = kind.styles.join(" · ");
+  card.onclick = () => addWidget(type);
+  $("galleryCards").append(card);
+});
+function addWidget(type) {
+  const kind = WIDGETS[type], { cols } = dims();
+  // Try the usual size, then smaller ones down to the minimum.
+  let spot = null, w = 0, h = 0;
+  outer: for (let tw = Math.min(cols, kind.size[0]); tw >= kind.min[0]; tw--) {
+    for (let th = kind.size[1]; th >= kind.min[1]; th--) {
+      if (kind.square && tw !== th) continue;
+      spot = firstFree(tw, th, page);
+      if (spot) { w = tw; h = th; break outer; }
+    }
+  }
+  $("gallery").close();
+  if (!spot) { toast("No room on this page. Make space or add a page."); return; }
+  const item = { type, style: kind.styles[0], page, x: spot.x, y: spot.y, w, h };
+  if (type === "habit") item.options = { name: "Habit" };
+  if (type === "text") item.options = { text: "My reader" };
+  doc.widgets.push(item);
+  selected = doc.widgets.length - 1;
   render();
 }
 
-// ---- wiring
-$("type").innerHTML = Object.entries(WIDGETS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("");
-$("type").onchange = () => fillStyles($("type").value);
-fillStyles("current");
+// ---------------------------------------------------------------- look
+function syncLook() {
+  const look = doc.look || {}, { cols, rows } = dims();
+  $("gap").value = look.gap || "none";
+  $("borders").value = String(look.borders !== false && look.borders !== "false");
+  $("pageBar").value = look.pageBar || "dots";
+  $("pageBarTop").value = String(look.pageBarTop === true || look.pageBarTop === "true");
+  if (!$("pageBarTitle").matches(":focus")) $("pageBarTitle").value = look.pageBarTitle || "";
+  $("pageBarTitle").disabled = (look.pageBar || "dots") !== "title";
+  $("cols").value = cols; $("rows").value = rows;
+  if (!$("layoutName").matches(":focus")) $("layoutName").value = doc.name || "";
+}
+const lookField = (id, key, parse = v => v) => $(id).oninput = () => { doc.look = doc.look || {}; doc.look[key] = parse($(id).value); render(); };
+lookField("gap", "gap"); lookField("borders", "borders", v => v === "true"); lookField("pageBar", "pageBar");
+lookField("pageBarTop", "pageBarTop", v => v === "true"); lookField("pageBarTitle", "pageBarTitle");
+$("cols").onchange = () => { doc.grid.columns = Math.max(3, Math.min(6, +$("cols").value)); render(); };
+$("rows").onchange = () => { doc.grid.rows = Math.max(4, Math.min(16, +$("rows").value)); render(); };
+$("layoutName").oninput = () => { doc.name = $("layoutName").value; redrawLabels(); };
 
-$("add").onclick = () => {
-  const w = formWidget();
-  const probe = clone(doc); probe.widgets.push(clone(w));
-  const clash = w.x === null || w.y === null || check(probe).some(p => p.i === probe.widgets.length - 1 && /overlaps|leaves/.test(p.text));
-  if (clash) {
-    const spot = firstFree(w, -1);
-    if (!spot) { alert("No free space of that size on this page."); return; }
-    w.x = spot.x; w.y = spot.y;
-  }
-  doc.widgets.push(w);
-  select(doc.widgets.length - 1);
-};
-$("update").onclick = () => {
-  if (selected < 0) return;
-  const w = formWidget();
-  const old = doc.widgets[selected];
-  w.page = old.page ?? 1;
-  if (w.x === null) w.x = old.x;
-  if (w.y === null) w.y = old.y;
-  doc.widgets[selected] = w;
-  render();
-};
-$("remove").onclick = () => { if (selected >= 0) { doc.widgets.splice(selected, 1); select(-1); } };
-$("prevPage").onclick = () => { page--; select(-1); };
-$("nextPage").onclick = () => { page++; select(-1); };
-$("useTemplate").onclick = () => { doc = clone(TEMPLATES[$("template").value]); page = 1; select(-1); };
-
-const lookField = (id, key, parse = v => v) => $(id).onchange = () => { doc.look = doc.look || {}; doc.look[key] = parse($(id).value); render(); };
-lookField("gap", "gap");
-lookField("borders", "borders", v => v === "true");
-lookField("pageBar", "pageBar");
-lookField("pageBarTop", "pageBarTop", v => v === "true");
-$("pageBarTitle").oninput = () => { doc.look = doc.look || {}; doc.look.pageBarTitle = $("pageBarTitle").value; render(); };
-const gridField = (id, key) => $(id).onchange = () => { doc.grid[key] = Number($(id).value); render(); };
-gridField("cols", "columns"); gridField("rows", "rows"); gridField("pagesCount", "pages");
-
-$("json").onfocus = () => { jsonFocus = true; };
-$("json").onblur = () => { jsonFocus = false; render(); };
+// ---------------------------------------------------------------- dialogs, templates, files
+$("openGallery").onclick = () => $("gallery").showModal();
+$("openLook").onclick = () => $("look").showModal();
+$("openFile").onclick = () => $("file").showModal();
+document.querySelectorAll("dialog").forEach(d => {
+  d.querySelector("[data-close]").onclick = () => d.close();
+  d.addEventListener("click", e => { if (e.target === d) d.close(); });
+});
+document.querySelectorAll("[data-template]").forEach(b => b.onclick = () => {
+  if (doc.widgets.length && !confirm("Replace the current layout?")) return;
+  doc = clone(TEMPLATES[b.dataset.template]); page = 1; selected = -1; render(); toast(`Started from ${b.textContent}`);
+});
+function load(text) {
+  const parsed = JSON.parse(text);
+  if (parsed.inkHomeLayout !== 1) throw new Error('not an Ink Home layout ("inkHomeLayout": 1)');
+  parsed.widgets = parsed.widgets || [];
+  parsed.grid = Object.assign({ columns: 4, rows: 16, pages: 1 }, parsed.grid || {});
+  doc = parsed; page = 1; selected = -1; render();
+}
 $("json").oninput = () => {
-  try {
-    const parsed = JSON.parse($("json").value);
-    if (!parsed.widgets) parsed.widgets = [];
-    if (!parsed.grid) parsed.grid = { columns: 4, rows: 16, pages: 1 };
-    doc = parsed; selected = -1; render();
-  } catch (e) {
-    $("problems").innerHTML = ""; const li = document.createElement("li"); li.textContent = "JSON: " + e.message; $("problems").append(li);
-    $("ok").textContent = "";
-  }
+  try { const parsed = JSON.parse($("json").value); parsed.widgets = parsed.widgets || []; parsed.grid = parsed.grid || { columns: 4, rows: 16, pages: 1 }; doc = parsed; selected = -1; render(); }
+  catch (e) { const list = $("problems"); list.innerHTML = ""; const li = document.createElement("li"); li.textContent = "JSON: " + e.message; list.append(li); }
 };
-
+$("openJson").onclick = () => $("fileInput").click();
+$("fileInput").onchange = async () => {
+  const f = $("fileInput").files[0]; if (!f) return;
+  try { load(await f.text()); toast(`Opened ${f.name}`); } catch (e) { toast("Couldn't open it: " + e.message); }
+  $("fileInput").value = "";
+};
+function fileName() { return ((doc.name || "my-layout").trim().replace(/[^\w .-]/g, "") || "my-layout"); }
 $("download").onclick = () => {
-  const name = ($("fileName").value.trim() || "my-layout").replace(/[^\w .-]/g, "");
-  if (!doc.name) doc.name = name;
+  const problems = check(doc);
+  if (problems.length && !confirm(`${problems.length} widget problem${problems.length > 1 ? "s" : ""} (shown below). Those widgets are skipped on import. Download anyway?`)) return;
+  if (!doc.name) doc.name = "My layout";
   const blob = new Blob([JSON.stringify(doc, null, 2) + "\n"], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name + ".json"; a.click();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fileName() + ".json"; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 $("copy").onclick = async () => {
-  try { await navigator.clipboard.writeText(JSON.stringify(doc, null, 2)); $("copy").textContent = "Copied"; }
-  catch { $("json").select(); document.execCommand("copy"); $("copy").textContent = "Copied"; }
-  setTimeout(() => { $("copy").textContent = "Copy"; }, 1500);
+  try { await navigator.clipboard.writeText(JSON.stringify(doc, null, 2)); toast("Copied"); }
+  catch { toast("Copy isn't allowed here; use Download"); }
 };
+let toastTimer;
+function toast(text) { const t = $("toast"); t.textContent = text; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 1800); }
 
-// Reference table and example
+// ---------------------------------------------------------------- reference
 $("catalog").innerHTML = Object.entries(WIDGETS).map(([k, v]) =>
   `<tr><td><code>${k}</code></td><td>${v.name}</td><td>${v.styles.map(s => `<code>${s}</code>`).join(" ")}</td>` +
   `<td>${v.min[0]} × ${v.min[1]}${v.square ? ", square" : ""}</td>` +
-  `<td>${Object.entries(v.options || {}).map(([o, h]) => `<code>${o}</code>: ${h}`).join("<br>") || "—"}</td></tr>`).join("");
-$("formatExample").textContent = JSON.stringify({
-  inkHomeLayout: 1, name: "Example",
-  grid: { columns: 4, rows: 16, pages: 2 },
+  `<td>${Object.entries(v.options || {}).map(([o, s]) => `<code>${o}</code>${s.values ? ": " + s.values.join(" | ") : ""}`).join("<br>") || "—"}</td></tr>`).join("");
+$("formatExample").textContent = JSON.stringify({ inkHomeLayout: 1, name: "Example", grid: { columns: 4, rows: 16, pages: 2 },
   look: { gap: "small", borders: true, pageBar: "title", pageBarTop: true, pageBarTitle: "My reader" },
-  widgets: [
-    { type: "current", style: "cover", page: 1, x: 0, y: 0, w: 4, h: 6 },
-    { type: "habit", style: "grid", page: 2, x: 0, y: 0, w: 2, h: 6, options: { name: "Study" } } ] }, null, 2);
+  widgets: [ { type: "current", style: "cover", page: 1, x: 0, y: 0, w: 4, h: 6 },
+             { type: "habit", style: "grid", page: 2, x: 0, y: 0, w: 2, h: 6, options: { name: "Study" } } ] }, null, 2);
 
 render();
 </script>
