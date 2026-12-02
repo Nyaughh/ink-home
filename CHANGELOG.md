@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 (2026-12-02)
 
 - On Boox, the sleep screen picture is set automatically and follows your reading progress. There is no longer a step in Boox Storage. The picture now lives directly in Pictures.
 
