@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.3 (2026-12-03)
+
+- In the Home editor, widget details show Width and Height as rows with − and + under Move, instead of a separate Resize page. Each tap goes to the next size the widget supports and has room for.
+
 ## 2.1.2 (2026-12-02)
 
 - On Boox, the "set successfully" notice no longer appears as you read. While a book is open, the sleep screen is handed to Boox when you change books and at most every 15 minutes, and again when you return Home.

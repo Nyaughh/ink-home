@@ -7,11 +7,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import dev.inkhome.folio.widget.Stepper;
-
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -95,8 +91,9 @@ final class HomeInspector extends LinearLayout {
         return true;
     }
 
+    /** Opens the details, where width and height sit right under Move. */
     void sizes() {
-        expand("size");
+        expand(null);
     }
 
     private void expand(String page) {
@@ -117,13 +114,11 @@ final class HomeInspector extends LinearLayout {
         if (page == null) {
             title.setText(component.name(host));
             movement();
-            setting(host.getString(R.string.editor_size), dims(item.w, item.h), true, this::sizes);
+            sizeRow(true);
+            sizeRow(false);
             if (component.variants().length > 1)
                 setting(host.getString(R.string.editor_style), display(item.variant), true, () -> show("style"));
             for (Map.Entry<String,String[]> opt : component.options().entrySet()) option(opt.getKey(), opt.getValue());
-        } else if (page.equals("size")) {
-            title.setText(R.string.editor_size);
-            dimensions();
         } else if (page.equals("style")) {
             title.setText(R.string.editor_style);
             for (String variant : component.variants()) {
@@ -198,53 +193,48 @@ final class HomeInspector extends LinearLayout {
         body.addView(ink.hair());
     }
 
-    private String dims(int w, int h) { return host.getString(R.string.editor_dims, w, h); }
-
     private void padRow(View row) {
         row.setPadding(ink.dp(6), ink.dp(4), ink.dp(6), ink.dp(4));
     }
 
-    private void dimensions() {
-        int capacity = layout.cols * layout.rows;
-        for (HomeLayout.Item other : layout.items) if (other != item) capacity -= other.w * other.h;
-        boolean sideBySide = placement(grid, item).width >= ink.dp(304);
-        LinearLayout columns = sideBySide ? ink.row() : ink.col();
-        body.addView(columns);
-        dimensionColumn(columns, true, capacity, sideBySide);
-        View divider = ink.hair();
-        columns.addView(divider, new LayoutParams(sideBySide ? ink.folio.hairline : -1,
-                sideBySide ? -1 : ink.folio.hairline));
-        dimensionColumn(columns, false, capacity, sideBySide);
+    /** "Width  − 2 +" on one row: each tap goes to the next size the widget supports and fits. */
+    private void sizeRow(boolean width) {
+        LinearLayout row = ink.row();
+        padRow(row);
+        row.setMinimumHeight(ink.dp(48));
+        row.addView(ink.medium(host.getString(width ? R.string.editor_columns : R.string.editor_rows), 15), ink.weight(1));
+        int smaller = nextSize(width, -1), larger = nextSize(width, 1);
+        TextView less = choice("−", false, smaller > 0, () -> resizeTo(width, smaller));
+        less.setContentDescription(host.getString(width ? R.string.editor_narrower : R.string.editor_shorter));
+        row.addView(less);
+        TextView value = ink.medium(Integer.toString(width ? item.w : item.h), 15);
+        value.setGravity(Gravity.CENTER);
+        row.addView(value, new LayoutParams(ink.dp(44), -2));
+        TextView more = choice("+", false, larger > 0, () -> resizeTo(width, larger));
+        more.setContentDescription(host.getString(width ? R.string.editor_wider : R.string.editor_taller));
+        row.addView(more);
+        body.addView(row);
+        body.addView(ink.hair());
     }
 
-    private void dimensionColumn(LinearLayout parent, boolean width, int capacity, boolean sideBySide) {
-        int current = width ? item.w : item.h;
-        List<String> choices = new ArrayList<>();
-        int selected = 0;
-        for (int n = 1; n <= (width ? layout.cols : layout.rows); n++) {
+    /** The nearest size in that direction that the widget supports and the grid has room for, or 0. */
+    private int nextSize(boolean width, int step) {
+        int capacity = layout.cols * layout.rows;
+        for (HomeLayout.Item other : layout.items) if (other != item) capacity -= other.w * other.h;
+        int limit = width ? layout.cols : layout.rows;
+        for (int n = (width ? item.w : item.h) + step; n >= 1 && n <= limit; n += step) {
             int w = width || component.squareFace() ? n : item.w;
             int h = !width || component.squareFace() ? n : item.h;
-            if (n != current && (w > layout.cols || h > layout.rows || w * h > capacity || !component.supports(w, h)))
-                continue;
-            if (n == current) selected = choices.size();
-            choices.add(Integer.toString(n));
+            if (w > layout.cols || h > layout.rows || w * h > capacity || !component.supports(w, h)) continue;
+            return n;
         }
-        String name = host.getString(width ? R.string.editor_columns : R.string.editor_rows);
-        LinearLayout column = sideBySide ? ink.col() : ink.row();
-        column.setGravity(Gravity.CENTER);
-        column.setPadding(ink.dp(4), ink.dp(6), ink.dp(4), ink.dp(6));
-        parent.addView(column, sideBySide ? ink.weight(1) : new LayoutParams(-1, -2));
-        TextView heading = ink.medium(name, 15);
-        if (sideBySide) heading.setPadding(0, 0, 0, ink.dp(6));
-        column.addView(heading, sideBySide ? new LayoutParams(-2, -2) : ink.weight(1));
-        String[] values = choices.toArray(new String[0]);
-        Stepper stepper = new Stepper(ink.folio, name, values, selected, index -> {
-            int n = Integer.parseInt(values[index]);
-            int w = width || component.squareFace() ? n : item.w;
-            int h = !width || component.squareFace() ? n : item.h;
-            apply(layout.resize(item, w, h), true);
-        });
-        column.addView(stepper);
+        return 0;
+    }
+
+    private void resizeTo(boolean width, int n) {
+        int w = width || component.squareFace() ? n : item.w;
+        int h = !width || component.squareFace() ? n : item.h;
+        apply(layout.resize(item, w, h), true);
     }
 
     private int collapsedHeight(int width) {

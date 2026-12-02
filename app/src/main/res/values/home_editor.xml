@@ -7,7 +7,6 @@
     <string name="editor_global_default">Use global default</string>
     <string name="editor_remove">Remove</string>
     <string name="editor_move">Move</string>
-    <string name="editor_size">Resize</string>
     <string name="editor_style">Style</string>
     <string name="editor_replace">Choose a widget to replace</string>
     <string name="editor_left">Left</string>
@@ -16,10 +15,13 @@
     <string name="editor_down">Down</string>
     <string name="editor_columns">Width</string>
     <string name="editor_rows">Height</string>
+    <string name="editor_narrower">Narrower</string>
+    <string name="editor_wider">Wider</string>
+    <string name="editor_shorter">Shorter</string>
+    <string name="editor_taller">Taller</string>
     <string name="editor_blocked">There is no room for that change.</string>
 
     <string name="editor_cell">Column %1$d, row %2$d</string>
-    <string name="editor_dims">%1$d &#215; %2$d</string>
     <string name="editor_location">%1$s &#183; %2$s</string>
     <string name="editor_no_space">No free space for this widget. Resize or remove a widget first.</string>
     <string name="editor_restore">Restore %1$s</string>
