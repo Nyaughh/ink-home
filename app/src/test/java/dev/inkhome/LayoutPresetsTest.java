@@ -90,4 +90,38 @@ public class LayoutPresetsTest {
     public void otherFilesAreRefused() throws Exception {
         LayoutPresets.parse("{\"hello\":1}");
     }
+
+    @Test public void favoriteAppsSupportsListStyleAndIconOption() throws Exception {
+        assertTrue(java.util.Arrays.asList(FavoriteAppsTile.COMPONENT.variants()).contains("list"));
+        String[] iconOptions = FavoriteAppsTile.COMPONENT.options().get(FavoriteAppsTile.ICONS);
+        assertArrayEquals(new String[]{"default", "false", "true"}, iconOptions);
+
+        HomeLayout layout = new HomeLayout();
+        HomeLayout.Item apps = new HomeLayout.Item("apps", "list", 0, 0, 2, 6);
+        apps.settings.put(FavoriteAppsTile.ICONS, "false");
+        apps.settings.put("count", "6");
+        layout.items.add(apps);
+
+        String exported = LayoutPresets.export(layout, "AppsList", Map.of());
+        LayoutPresets.Preset back = LayoutPresets.parse(exported);
+        assertTrue(back.skipped.isEmpty());
+        HomeLayout.Item parsed = back.layout.items.get(0);
+        assertEquals("list", parsed.variant);
+        assertEquals("false", parsed.settings.get(FavoriteAppsTile.ICONS));
+        assertEquals("6", parsed.settings.get("count"));
+
+        MainActivity host = org.mockito.Mockito.mock(MainActivity.class);
+        android.content.SharedPreferences prefs = org.mockito.Mockito.mock(android.content.SharedPreferences.class);
+        org.mockito.Mockito.when(prefs.getBoolean("appIcons", true)).thenReturn(true);
+        android.content.Context context = org.mockito.Mockito.mock(android.content.Context.class);
+        org.mockito.Mockito.when(context.getApplicationContext()).thenReturn(context);
+        org.mockito.Mockito.when(context.getSharedPreferences("inkhome", android.content.Context.MODE_PRIVATE)).thenReturn(prefs);
+        host.store = new Store(context);
+
+        assertFalse(FavoriteAppsTile.showIcons(host, parsed));
+        parsed.settings.put(FavoriteAppsTile.ICONS, "true");
+        assertTrue(FavoriteAppsTile.showIcons(host, parsed));
+        parsed.settings.remove(FavoriteAppsTile.ICONS);
+        assertTrue(FavoriteAppsTile.showIcons(host, parsed));
+    }
 }

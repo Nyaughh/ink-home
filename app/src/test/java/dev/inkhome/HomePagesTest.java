@@ -1,8 +1,11 @@
 package dev.inkhome;
 
 import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
 
+import android.view.MotionEvent;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.Test;
 
 public class HomePagesTest {
@@ -98,5 +101,61 @@ public class HomePagesTest {
         HomeLayout copy = layout.copy();
         assertEquals(2, copy.pages);
         assertEquals(1, copy.items.get(0).page);
+    }
+
+    @Test public void swipeTrackerRecognizesHorizontalAndUpwardGestures() {
+        AtomicInteger right = new AtomicInteger();
+        AtomicInteger left = new AtomicInteger();
+        AtomicInteger up = new AtomicInteger();
+        AtomicInteger canceled = new AtomicInteger();
+        HomePages.SwipeTracker home = new HomePages.SwipeTracker(8, 48, true, true);
+
+        // Left-to-right swipe.
+        assertEquals(0, home.onTouch(MotionEvent.ACTION_DOWN, 50, 200, false, right::incrementAndGet, left::incrementAndGet, up::incrementAndGet, canceled::incrementAndGet));
+        assertEquals(1, home.onTouch(MotionEvent.ACTION_MOVE, 90, 204, false, right::incrementAndGet, left::incrementAndGet, up::incrementAndGet, canceled::incrementAndGet));
+        assertEquals(2, home.onTouch(MotionEvent.ACTION_UP, 140, 205, false, right::incrementAndGet, left::incrementAndGet, up::incrementAndGet, canceled::incrementAndGet));
+        assertEquals(1, right.get());
+        assertEquals(0, left.get());
+        assertEquals(0, up.get());
+        assertEquals(1, canceled.get());
+
+        // Right-to-left quick flick (no move event).
+        assertEquals(0, home.onTouch(MotionEvent.ACTION_DOWN, 200, 200, false, right::incrementAndGet, left::incrementAndGet, up::incrementAndGet, canceled::incrementAndGet));
+        assertEquals(2, home.onTouch(MotionEvent.ACTION_UP, 100, 205, false, right::incrementAndGet, left::incrementAndGet, up::incrementAndGet, canceled::incrementAndGet));
+        assertEquals(1, left.get());
+        assertEquals(2, canceled.get());
+
+        // Upward swipe opens menu.
+        assertEquals(0, home.onTouch(MotionEvent.ACTION_DOWN, 150, 300, false, right::incrementAndGet, left::incrementAndGet, up::incrementAndGet, canceled::incrementAndGet));
+        assertEquals(1, home.onTouch(MotionEvent.ACTION_MOVE, 152, 260, false, right::incrementAndGet, left::incrementAndGet, up::incrementAndGet, canceled::incrementAndGet));
+        assertEquals(2, home.onTouch(MotionEvent.ACTION_UP, 152, 200, false, right::incrementAndGet, left::incrementAndGet, up::incrementAndGet, canceled::incrementAndGet));
+        assertEquals(1, up.get());
+        assertEquals(3, canceled.get());
+
+        // Upward swipe is ignored when a scrollable child owns vertical scroll.
+        assertEquals(0, home.onTouch(MotionEvent.ACTION_DOWN, 150, 300, true, right::incrementAndGet, left::incrementAndGet, up::incrementAndGet, canceled::incrementAndGet));
+        assertEquals(0, home.onTouch(MotionEvent.ACTION_MOVE, 150, 250, true, right::incrementAndGet, left::incrementAndGet, up::incrementAndGet, canceled::incrementAndGet));
+        assertEquals(0, home.onTouch(MotionEvent.ACTION_UP, 150, 200, true, right::incrementAndGet, left::incrementAndGet, up::incrementAndGet, canceled::incrementAndGet));
+        assertEquals(1, up.get());
+
+        // Small tap does not fire any gesture.
+        assertEquals(0, home.onTouch(MotionEvent.ACTION_DOWN, 100, 100, false, right::incrementAndGet, left::incrementAndGet, up::incrementAndGet, canceled::incrementAndGet));
+        assertEquals(0, home.onTouch(MotionEvent.ACTION_UP, 104, 102, false, right::incrementAndGet, left::incrementAndGet, up::incrementAndGet, canceled::incrementAndGet));
+        assertEquals(1, right.get());
+        assertEquals(1, left.get());
+        assertEquals(1, up.get());
+    }
+
+    @Test public void dockSwipeTrackerOnlyHandlesUpwardSwipe() {
+        AtomicInteger up = new AtomicInteger();
+        HomePages.SwipeTracker dock = new HomePages.SwipeTracker(8, 24, false, true);
+        assertEquals(0, dock.onTouch(MotionEvent.ACTION_DOWN, 50, 40, false, null, null, up::incrementAndGet, null));
+        assertEquals(0, dock.onTouch(MotionEvent.ACTION_MOVE, 150, 40, false, null, null, up::incrementAndGet, null));
+        assertEquals(0, dock.onTouch(MotionEvent.ACTION_UP, 150, 40, false, null, null, up::incrementAndGet, null));
+        assertEquals(0, up.get());
+
+        assertEquals(0, dock.onTouch(MotionEvent.ACTION_DOWN, 50, 40, false, null, null, up::incrementAndGet, null));
+        assertEquals(2, dock.onTouch(MotionEvent.ACTION_UP, 52, 10, false, null, null, up::incrementAndGet, null));
+        assertEquals(1, up.get());
     }
 }

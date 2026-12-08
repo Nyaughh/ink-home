@@ -28,18 +28,21 @@ final class HomeScreen implements Screen {
             if (top) barParams.bottomMargin = host.ink.dp(6);
             else barParams.topMargin = host.ink.dp(4);
             if (bar != null && top) page.addView(bar, barParams);
-            if (layout.pages <= 1) {
-                page.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1));
-                if (bar != null && !top) page.addView(bar, barParams);
-                return;
-            }
             int pages = layout.pages;
-            Runnable previous = () -> { if (host.homePage > 0) host.showHomePage(host.homePage - 1); };
-            Runnable next = () -> { if (host.homePage < pages - 1) host.showHomePage(host.homePage + 1); };
-            // Page keys and reader-style controls turn Home pages too.
-            host.pagePrev = previous;
-            host.pageNext = next;
-            android.widget.FrameLayout swipes = HomePages.swipes(host, previous, next);
+            if (pages > 1) {
+                // Page keys and reader-style controls turn Home pages too.
+                host.pagePrev = () -> { if (host.homePage > 0) host.showHomePage(host.homePage - 1); };
+                host.pageNext = () -> { if (host.homePage < pages - 1) host.showHomePage(host.homePage + 1); };
+            }
+            Runnable swipeRight = () -> {
+                if (host.homePage > 0) host.showHomePage(host.homePage - 1);
+                else host.go(MainActivity.Screen.SETTINGS);
+            };
+            Runnable swipeLeft = () -> {
+                if (host.homePage < pages - 1) host.showHomePage(host.homePage + 1);
+                else host.openAllApps();
+            };
+            android.widget.FrameLayout swipes = HomePages.swipes(host, swipeRight, swipeLeft, host::openMenu);
             swipes.addView(grid, new android.widget.FrameLayout.LayoutParams(-1, -1));
             page.addView(swipes, new LinearLayout.LayoutParams(-1, 0, 1));
             if (bar != null && !top) page.addView(bar, barParams);

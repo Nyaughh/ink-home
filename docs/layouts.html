@@ -353,7 +353,7 @@
 const WIDGETS = {
   current:  { name: "Current book",   styles: ["cover", "shelf", "minimal"], min: [2, 3], size: [4, 5] },
   next:     { name: "Up next",        styles: ["list", "covers"],            min: [2, 2], size: [2, 4], options: { count: { label: "Books", type: "select", values: ["0","1","2","3","4","5","6","8","10","12"] } } },
-  apps:     { name: "Favorite apps",  styles: ["row", "column", "grid"],     min: [1, 2], size: [4, 3], options: { count: { label: "Apps", type: "select", values: ["0","2","3","4","5","6","8","10","12"] } } },
+  apps:     { name: "Favorite apps",  styles: ["row", "column", "grid", "list"], min: [1, 2], size: [4, 3], options: { icons: { label: "App icons", type: "select", values: ["default", "false", "true"], names: ["Use global default", "Off", "On"] }, count: { label: "Apps", type: "select", values: ["0","2","3","4","5","6","8","10","12"] } } },
   clock:    { name: "Clock",          styles: ["default", "time only"],      min: [1, 1], size: [2, 3] },
   calendar: { name: "Calendar",       styles: ["default", "day"],            min: [1, 1], size: [2, 4] },
   goal:     { name: "Reading goal",   styles: ["default", "percentage"],     min: [1, 1], size: [2, 2], square: true },
@@ -503,20 +503,25 @@ R.next = (o, w, h) => {
   return html;
 };
 R.apps = (o, w, h) => {
-  const apps = APPS.slice(0, +((o.options || {}).count) || APPS.length);
-  const vertical = o.style === "column" || (o.w === 1 && o.h > 1) || h > w;
+  const list = o.style === "list";
+  const countOpt = +((o.options || {}).count);
+  const apps = APPS.slice(0, countOpt || (list ? Math.min(6, APPS.length) : APPS.length));
+  const showIcons = ((o.options || {}).icons || "default") !== "false";
+  const vertical = list || o.style === "column" || (o.w === 1 && o.h > 1) || h > w;
   const headH = dp(18) + dp(14);
-  const head = h >= headH + dp(36) && roomForHeading(w, h, headH) && w >= dp(140);
+  const head = !list && h >= headH + dp(36) && roomForHeading(w, h, headH) && w >= dp(140);
   let html = head ? `<div style="height:${headH}px">${T("Favorites", "LABEL")}</div>` : "";
   const room = h - (head ? headH : 0);
   if (vertical) {
-    const rows = Math.max(1, Math.min(apps.length, Math.floor(room / dp(18))));
-    const rowH = room / Math.min(rows, Math.max(1, Math.min(apps.length, o.h || rows)));
-    const iconsOnly = w < dp(140);
-    const size = iconsOnly ? Math.min(dp(72), w * .6, rowH * .75) : Math.min(dp(40), rowH - 2);
-    const shown = apps.slice(0, Math.max(1, Math.floor(room / Math.max(rowH, dp(48)))));
-    return html + shown.map(a => `<div style="height:${Math.max(rowH, dp(48))}px;display:flex;align-items:center;${iconsOnly ? "justify-content:center" : `gap:${dp(8)}px`}">
-      ${a.icon(size)}${iconsOnly ? "" : T(a.name, "APP_NAME", { style: "min-width:0" })}</div>`).join("");
+    const cap = countOpt || (list ? 6 : (o.h || apps.length));
+    const minStep = list ? dp(24) : dp(18);
+    const rows = Math.max(1, Math.min(apps.length, cap, Math.floor(room / minStep)));
+    const rowH = room / rows;
+    const iconsOnly = !list && showIcons && w < dp(140);
+    const size = iconsOnly ? Math.min(dp(72), w * .6, rowH * .75) : Math.min(dp(list ? 30 : 40), rowH - 2);
+    const shown = apps.slice(0, Math.max(1, Math.floor(room / Math.min(rowH, dp(48)))));
+    return html + shown.map(a => `<div style="height:${Math.min(rowH, dp(48))}px;display:flex;align-items:center;${iconsOnly ? "justify-content:center" : `gap:${dp(list ? 10 : 8)}px`}">
+      ${showIcons ? a.icon(size) : ""}${iconsOnly ? "" : T(a.name, "APP_NAME", { style: "min-width:0" })}</div>`).join("");
   }
   const cols = Math.max(1, Math.floor(w / dp(84)));
   const rows = o.style === "row" ? 1 : Math.max(1, Math.floor(room / dp(84)));
@@ -526,7 +531,7 @@ R.apps = (o, w, h) => {
     grid += `<div style="display:flex;flex:1;align-items:center">`;
     for (let c = 0; c < cols; c++) {
       const a = apps[r * cols + c];
-      grid += `<div style="width:${w / cols}px;display:flex;flex-direction:column;align-items:center;gap:${dp(8)}px">${a ? a.icon(icon) + T(a.name, "APP_NAME", { align: "center", style: `width:${w / cols - 4}px` }) : ""}</div>`;
+      grid += `<div style="width:${w / cols}px;display:flex;flex-direction:column;align-items:center;gap:${dp(8)}px">${a ? (showIcons ? a.icon(icon) : "") + T(a.name, "APP_NAME", { align: "center", style: `width:${w / cols - 4}px` }) : ""}</div>`;
     }
     grid += `</div>`;
   }
