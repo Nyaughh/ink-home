@@ -18,6 +18,11 @@ final class AppsScreen implements Screen {
     private int tab;
     private boolean grid;
 
+    void showAll() {
+        tab = 0;
+        query = "";
+    }
+
     boolean showingRecent(MainActivity host) {
         return "switcher".equals(host.sub) || (host.sub == null && tab == 1);
     }

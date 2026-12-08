@@ -196,7 +196,7 @@ public class MainActivity extends Activity {
         root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
         dockRule = ink.hair();
         root.addView(dockRule, new LinearLayout.LayoutParams(-1, ink.folio.rule));
-        dock = ink.row();
+        dock = dockRow();
         root.addView(dock, new LinearLayout.LayoutParams(-1, -2));
         shell.addView(root, new FrameLayout.LayoutParams(-1, -1));
         overlay = new FrameLayout(this);
@@ -658,6 +658,11 @@ public class MainActivity extends Activity {
         homeEditor.open(selectedKey);
     }
 
+    void openAllApps() {
+        ((AppsScreen) Screen.APPS.view).showAll();
+        go(Screen.APPS);
+    }
+
     void go(Screen s) {
         if (s != Screen.HOME && homeEditor.active()) homeEditor.discard();
         if (s != screen) {
@@ -752,8 +757,25 @@ public class MainActivity extends Activity {
         dock.addView(right, new LinearLayout.LayoutParams(ink.dp(52), dockHeight));
     }
 
+    private LinearLayout dockRow() {
+        int slop = ViewConfiguration.get(this).getScaledTouchSlop();
+        HomePages.SwipeTracker tracker = new HomePages.SwipeTracker(slop, ink.dp(24), false, true);
+        LinearLayout bar = new LinearLayout(this) {
+            @Override public boolean dispatchTouchEvent(MotionEvent event) {
+                if (homeEditor.active() || menuOpen || panelOpen) return super.dispatchTouchEvent(event);
+                int state = tracker.onTouch(event.getActionMasked(), event.getX(), event.getY(),
+                        false, null, null, MainActivity.this::openMenu,
+                        () -> HomePages.cancelChildren(this, event, super::dispatchTouchEvent));
+                return state != 0 || super.dispatchTouchEvent(event);
+            }
+        };
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        return bar;
+    }
+
     /** The chevron menu: every destination and the screen refresh, as a sheet above the bar. */
-    private void openMenu() {
+    void openMenu() {
         readerPanelTask = -1;
         closePanelSilently();
         refreshController.changed(overlay, Change.OVERLAY);

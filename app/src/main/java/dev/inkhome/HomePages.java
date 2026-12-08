@@ -5,54 +5,118 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 
 import java.util.function.IntConsumer;
 
-/** Swipes and page dots for a Home with more than one page. */
+/** Swipes and page dots for Home navigation. */
 final class HomePages {
     private HomePages() {}
 
-    /** Passes taps and holds to the widgets; a clear horizontal swipe turns the page instead. */
-    static FrameLayout swipes(MainActivity host, Runnable previous, Runnable next) {
-        int slop = android.view.ViewConfiguration.get(host).getScaledTouchSlop();
-        return new FrameLayout(host) {
-            float x, y;
-            boolean swiping;
-            @Override public boolean dispatchTouchEvent(MotionEvent event) {
-                int action = event.getActionMasked();
-                if (action == MotionEvent.ACTION_DOWN) { x = event.getX(); y = event.getY(); swiping = false; }
-                float dx = event.getX() - x, dy = event.getY() - y;
-                // Once a drag is clearly sideways, cancel it for the widgets so a slow swipe
-                // never becomes a long press, then keep the rest of the gesture here.
-                if (!swiping && action == MotionEvent.ACTION_MOVE
-                        && Math.abs(dx) > 2 * slop && Math.abs(dx) > 2 * Math.abs(dy)) {
-                    swiping = true;
-                    MotionEvent cancel = MotionEvent.obtain(event);
-                    cancel.setAction(MotionEvent.ACTION_CANCEL);
-                    super.dispatchTouchEvent(cancel);
-                    cancel.recycle();
+    /** Detects horizontal and upward swipes before child widgets see a tap or long-press. */
+    static final class SwipeTracker {
+        private final int slop, threshold;
+        private final boolean allowHorizontal, allowUp;
+        private float downX, downY;
+        private int axis; // 0 = undecided, 1 = horizontal, 2 = vertical up
+        private boolean canScrollUp;
+
+        SwipeTracker(int slop, int threshold, boolean allowHorizontal, boolean allowUp) {
+            this.slop = slop;
+            this.threshold = threshold;
+            this.allowHorizontal = allowHorizontal;
+            this.allowUp = allowUp;
+        }
+
+        /** Returns: 0 = pass to child, 1 = captured, 2 = completed swipe. */
+        int onTouch(int action, float x, float y, boolean blockUp,
+                    Runnable onRight, Runnable onLeft, Runnable onUp, Runnable cancelChildren) {
+            if (action == MotionEvent.ACTION_DOWN) {
+                downX = x;
+                downY = y;
+                axis = 0;
+                canScrollUp = allowUp && !blockUp;
+                return 0;
+            }
+            float dx = x - downX, dy = y - downY;
+            // Once a drag is clearly directional, cancel it for the children so a slow swipe
+            // never becomes a tap or long press, then keep the rest of the gesture here.
+            if (axis == 0 && action == MotionEvent.ACTION_MOVE) {
+                if (allowHorizontal && Math.abs(dx) > 2 * slop && Math.abs(dx) > 2 * Math.abs(dy)) {
+                    axis = 1;
+                    if (cancelChildren != null) cancelChildren.run();
+                } else if (canScrollUp && dy < -2 * slop && Math.abs(dy) > 2 * Math.abs(dx)) {
+                    axis = 2;
+                    if (cancelChildren != null) cancelChildren.run();
                 }
-                if (swiping) {
-                    if (action == MotionEvent.ACTION_UP && Math.abs(dx) > host.ink.dp(48)) {
-                        (dx > 0 ? previous : next).run();
+            }
+            if (axis != 0) {
+                if (action == MotionEvent.ACTION_UP) {
+                    if (axis == 1 && Math.abs(dx) > threshold) {
+                        Runnable target = dx > 0 ? onRight : onLeft;
+                        if (target != null) target.run();
+                    } else if (axis == 2 && dy < -threshold && onUp != null) {
+                        onUp.run();
                     }
-                    return true;
+                    axis = 0;
+                    return 2;
                 }
-                if (action == MotionEvent.ACTION_UP
-                        && Math.abs(dx) > host.ink.dp(48) && Math.abs(dx) > 2 * Math.abs(dy)) {
-                    // A quick flick may arrive with no move events in between.
-                    MotionEvent cancel = MotionEvent.obtain(event);
-                    cancel.setAction(MotionEvent.ACTION_CANCEL);
-                    super.dispatchTouchEvent(cancel);
-                    cancel.recycle();
-                    (dx > 0 ? previous : next).run();
-                    return true;
+                if (action == MotionEvent.ACTION_CANCEL) axis = 0;
+                return 1;
+            }
+            if (action == MotionEvent.ACTION_UP) {
+                // A quick flick may arrive with no move events in between.
+                if (allowHorizontal && Math.abs(dx) > threshold && Math.abs(dx) > 2 * Math.abs(dy)) {
+                    if (cancelChildren != null) cancelChildren.run();
+                    Runnable target = dx > 0 ? onRight : onLeft;
+                    if (target != null) target.run();
+                    return 2;
                 }
-                return super.dispatchTouchEvent(event);
+                if (canScrollUp && dy < -threshold && Math.abs(dy) > 2 * Math.abs(dx)) {
+                    if (cancelChildren != null) cancelChildren.run();
+                    if (onUp != null) onUp.run();
+                    return 2;
+                }
+            }
+            return 0;
+        }
+    }
+
+    static void cancelChildren(ViewGroup parent, MotionEvent event, java.util.function.Consumer<MotionEvent> dispatch) {
+        MotionEvent cancel = MotionEvent.obtain(event);
+        cancel.setAction(MotionEvent.ACTION_CANCEL);
+        dispatch.accept(cancel);
+        cancel.recycle();
+    }
+
+    /** Passes taps and holds to the widgets; horizontal and upward swipes trigger Home gestures. */
+    static FrameLayout swipes(MainActivity host, Runnable previous, Runnable next, Runnable up) {
+        int slop = android.view.ViewConfiguration.get(host).getScaledTouchSlop();
+        SwipeTracker tracker = new SwipeTracker(slop, host.ink.dp(48), true, up != null);
+        return new FrameLayout(host) {
+            @Override public boolean dispatchTouchEvent(MotionEvent event) {
+                boolean blockUp = event.getActionMasked() == MotionEvent.ACTION_DOWN
+                        && canScrollDown(this, event.getX(), event.getY());
+                int state = tracker.onTouch(event.getActionMasked(), event.getX(), event.getY(),
+                        blockUp, previous, next, up, () -> cancelChildren(this, event, super::dispatchTouchEvent));
+                return state != 0 || super.dispatchTouchEvent(event);
             }
         };
+    }
+
+    private static boolean canScrollDown(ViewGroup parent, float x, float y) {
+        for (int i = parent.getChildCount() - 1; i >= 0; i--) {
+            View child = parent.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE) continue;
+            float cx = x + parent.getScrollX() - child.getLeft();
+            float cy = y + parent.getScrollY() - child.getTop();
+            if (cx < 0 || cy < 0 || cx >= child.getWidth() || cy >= child.getHeight()) continue;
+            if (child.canScrollVertically(1)) return true;
+            if (child instanceof ViewGroup && canScrollDown((ViewGroup) child, cx, cy)) return true;
+        }
+        return false;
     }
 
     /**

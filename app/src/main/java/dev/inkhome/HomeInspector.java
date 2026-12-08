@@ -171,7 +171,8 @@ final class HomeInspector extends LinearLayout {
     }
 
     private void save(String key, String value) {
-        if (key.equals("borders") && value.equals("default")) item.settings.remove(key);
+        if ("default".equals(value) && ("borders".equals(key) || FavoriteAppsTile.ICONS.equals(key)))
+            item.settings.remove(key);
         else item.settings.put(key, value);
         refresh.run();
     }
@@ -182,7 +183,7 @@ final class HomeInspector extends LinearLayout {
         String value = item.settings.getOrDefault(key, values[0]);
         if (Arrays.asList(values).contains("true") && Arrays.asList(values).contains("false")) {
             int next = (Arrays.asList(values).indexOf(value) + 1) % values.length;
-            String current = "borders".equals(key) && "default".equals(value)
+            String current = "default".equals(value) && ("borders".equals(key) || FavoriteAppsTile.ICONS.equals(key))
                     ? host.getString(R.string.editor_global_default) : display(value);
             setting(label, current, false, () -> save(key, values[next]));
         } else setting(label, display(value), true, () -> show(key));
