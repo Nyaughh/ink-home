@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.1 (2026-12-11)
+
+- Uses much less battery while you read in another app with the Book sleep screen on. The sleep picture is redrawn only when your page, chapter or book changes, and reading time is re-read every few minutes instead of every minute.
+- The sleep picture is never rewritten while the screen is off.
+- Home's clock, calendar and battery widgets, the notification count and the app list no longer update while Home is hidden or the screen is off; they catch up when Home is shown again.
+- Today's reading time on the sleep screen can now be a few minutes behind.
+
 ## 2.7.0 (2026-12-02)
 
 - Presets: Save this layout as a preset keeps it in the Presets list, with its look. Remove a saved preset deletes one. Export to a file is still there for sharing.
