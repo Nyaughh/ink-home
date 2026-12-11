@@ -90,16 +90,17 @@ final class Store {
     // ---------------------------------------------------------------- books
 
     /** When Ink Home itself opened each book (path -> epoch ms). */
-    long openedAt(String path) { return map("opened").optLong(path, 0); }
-    JSONObject openedAll() { return map("opened"); }
+    long openedAt(String path) { return view("opened").optLong(path, 0); }
+    /** Read-only. */
+    JSONObject openedAll() { return view("opened"); }
     void markOpened(String path) { putInMap("opened", path, System.currentTimeMillis()); }
 
     /** User overrides of NeoReader's finished flag: 1 finished, 0 not finished, absent = follow reader. */
-    int finishedOverride(String path) { return map("finished").optInt(path, -1); }
+    int finishedOverride(String path) { return view("finished").optInt(path, -1); }
     void setFinished(String path, boolean v) { putInMap("finished", path, v ? 1 : 0); }
 
     /** Books the user removed from "Reading" (path -> time removed). Re-opening brings them back. */
-    long dismissedAt(String path) { return map("dismissed").optLong(path, 0); }
+    long dismissedAt(String path) { return view("dismissed").optLong(path, 0); }
     void dismiss(String path) { setDismissedAt(path, System.currentTimeMillis()); }
     void setDismissedAt(String path, long time) { putInMap("dismissed", path, time); }
 
@@ -129,13 +130,13 @@ final class Store {
 
     /** {chapter, character offset} where the built-in reader left this book. */
     int[] readerPosition(String path) {
-        JSONObject o = map("readpos").optJSONObject(path);
+        JSONObject o = view("readpos").optJSONObject(path);
         return o == null ? new int[]{0, 0} : new int[]{o.optInt("c", 0), o.optInt("o", 0)};
     }
 
     /** Whole-book progress (0..1) and last-read time from the built-in reader, or null. */
     double[] readerProgress(String path) {
-        JSONObject o = map("readpos").optJSONObject(path);
+        JSONObject o = view("readpos").optJSONObject(path);
         return o == null ? null : new double[]{o.optDouble("p", 0), o.optLong("t", 0)};
     }
 
@@ -330,12 +331,42 @@ final class Store {
         p.edit().putString(key, String.join("\n", v)).apply();
     }
 
+    /** A fresh, mutable copy of a stored map. */
     private JSONObject map(String key) {
         try {
             return new JSONObject(p.getString(key, "{}"));
         } catch (Exception e) {
             return new JSONObject();
         }
+    }
+
+    private static final class Parsed {
+        final String raw;
+        final JSONObject json;
+        Parsed(String raw, JSONObject json) { this.raw = raw; this.json = json; }
+    }
+
+    private final Map<String, Parsed> parsed = new java.util.HashMap<>();
+
+    /**
+     * A shared, read-only view of a stored map, parsed again only when the stored text changes.
+     * Library refreshes look up every book in several maps; parsing each map per book made a
+     * refresh grow with the square of the library size. Callers must never modify the result.
+     */
+    private JSONObject view(String key) {
+        String raw = p.getString(key, "{}");
+        synchronized (parsed) {
+            Parsed c = parsed.get(key);
+            if (c != null && c.raw.equals(raw)) return c.json;
+        }
+        JSONObject json;
+        try {
+            json = new JSONObject(raw);
+        } catch (Exception e) {
+            json = new JSONObject();
+        }
+        synchronized (parsed) { parsed.put(key, new Parsed(raw, json)); }
+        return json;
     }
 
     private void putInMap(String key, String k, Object v) {

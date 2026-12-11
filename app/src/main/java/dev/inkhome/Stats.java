@@ -51,13 +51,28 @@ final class Stats {
         return mode == AppOpsManager.MODE_ALLOWED;
     }
 
+    /**
+     * The day and reading apps of the last full 8-day fold in this process. Until either changes,
+     * a refresh reads only today's events, which keeps the per-minute refresh cheap.
+     */
+    private static volatile String folded = "";
+
     /** Folds recent usage into the stored logs and returns the full history. Call off the UI thread. */
     static Stats refresh(Context c, Store store) {
         Stats s = new Stats(store.dailyGoal(), store.weekStartsMonday());
         JSONObject log = store.readingLog();
         JSONObject bookLog = store.bookLog();
         if (hasAccess(c)) {
-            List<long[]> sessions = sessions(c, store.readingApps(), 8);
+            Set<String> apps = store.readingApps();
+            long now = System.currentTimeMillis();
+            String foldKey = key(now) + apps.hashCode();
+            boolean full = !foldKey.equals(folded);
+            Calendar from = startOfDay(now);
+            if (full) from.add(Calendar.DAY_OF_YEAR, -7);
+            // A session that started before midnight can run into today, but never by more than
+            // SESSION_MAX. Yesterday comes out partial here; the max() below keeps its full total.
+            else from.add(Calendar.MILLISECOND, (int) -SESSION_MAX);
+            List<long[]> sessions = sessions(c, apps, from.getTimeInMillis(), now);
             Map<String, Long> perDay = new HashMap<>();
             Map<String, Long> perBookDay = new HashMap<>();
             JSONObject opened = store.openedAll();
@@ -68,15 +83,11 @@ final class Stats {
                     if (book != null) perBookDay.merge(book + "|" + day, ms, Long::sum);
                 });
             }
-            try {
-                // Recent days are recomputed exactly; never shrink a day below what was logged before.
-                for (Map.Entry<String, Long> e : perDay.entrySet())
-                    log.put(e.getKey(), Math.max((int) (e.getValue() / 60000L), log.optInt(e.getKey(), 0)));
-                for (Map.Entry<String, Long> e : perBookDay.entrySet())
-                    bookLog.put(e.getKey(), Math.max((int) (e.getValue() / 60000L), bookLog.optInt(e.getKey(), 0)));
-            } catch (Exception ignored) { }
-            store.setReadingLog(log);
-            store.setBookLog(bookLog);
+            // Recent days are recomputed exactly; never shrink a day below what was logged before.
+            // The preferences file is rewritten only when a total actually grew.
+            if (fold(log, perDay)) store.setReadingLog(log);
+            if (fold(bookLog, perBookDay)) store.setBookLog(bookLog);
+            if (full) folded = foldKey;
         }
         Iterator<String> it = log.keys();
         while (it.hasNext()) {
@@ -90,6 +101,20 @@ final class Stats {
             if (bar > 0) s.bookMinutes.merge(k.substring(0, bar), bookLog.optInt(k, 0), Integer::sum);
         }
         return s;
+    }
+
+    /** Raises each logged total to the measured one. True when anything changed. */
+    static boolean fold(JSONObject log, Map<String, Long> measured) {
+        boolean changed = false;
+        try {
+            for (Map.Entry<String, Long> e : measured.entrySet()) {
+                int minutes = (int) (e.getValue() / 60000L);
+                if (log.has(e.getKey()) && minutes <= log.optInt(e.getKey(), 0)) continue;
+                log.put(e.getKey(), minutes);
+                changed = true;
+            }
+        } catch (Exception ignored) { }
+        return changed;
     }
 
     /** The book most recently opened from Ink Home before this session started. */
@@ -108,14 +133,11 @@ final class Stats {
         return best;
     }
 
-    private static List<long[]> sessions(Context c, Set<String> pkgs, int days) {
+    private static List<long[]> sessions(Context c, Set<String> pkgs, long from, long now) {
         List<long[]> out = new ArrayList<>();
         UsageStatsManager usm = c.getSystemService(UsageStatsManager.class);
         if (usm == null) return out;
-        Calendar start = startOfDay(System.currentTimeMillis());
-        start.add(Calendar.DAY_OF_YEAR, -(days - 1));
-        long now = System.currentTimeMillis();
-        UsageEvents ev = usm.queryEvents(start.getTimeInMillis(), now);
+        UsageEvents ev = usm.queryEvents(from, now);
         UsageEvents.Event e = new UsageEvents.Event();
         String openPkg = null;
         long openAt = 0;

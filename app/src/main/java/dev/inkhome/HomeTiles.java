@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -75,21 +76,41 @@ class HomeTiles {
         tile.setOnClickListener(v -> click.run());
     }
 
-    /** Subscribe only while the tile is visible in the hierarchy. */
+    /**
+     * Subscribe only while the tile is in the hierarchy, and update only while it can be seen.
+     * Home stays in the hierarchy behind other apps and with the screen off; there an update
+     * is only noted, and made when Home is next drawn.
+     */
     void observe(Runnable update, String... actions) {
         update.run();
         if (preview) return;
         IntentFilter filter = new IntentFilter();
         for (String action : actions) filter.addAction(action);
+        boolean[] stale = {false};
         BroadcastReceiver receiver = new BroadcastReceiver() {
-            @Override public void onReceive(Context context, Intent intent) { update.run(); }
+            @Override public void onReceive(Context context, Intent intent) {
+                if (tile.isShown() && a.interactive()) update.run();
+                else stale[0] = true;
+            }
+        };
+        ViewTreeObserver.OnPreDrawListener catchUp = () -> {
+            if (!stale[0]) return true;
+            stale[0] = false;
+            update.run();
+            // Skip this frame; the update has already asked for a fresh one.
+            return false;
         };
         tile.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View view) {
                 a.registerReceiver(receiver, filter);
+                view.getViewTreeObserver().addOnPreDrawListener(catchUp);
+                stale[0] = false;
                 update.run();
             }
-            @Override public void onViewDetachedFromWindow(View view) { a.unregisterReceiver(receiver); }
+            @Override public void onViewDetachedFromWindow(View view) {
+                a.unregisterReceiver(receiver);
+                view.getViewTreeObserver().removeOnPreDrawListener(catchUp);
+            }
         });
     }
 }

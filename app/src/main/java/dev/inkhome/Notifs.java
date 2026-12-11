@@ -33,13 +33,33 @@ public class Notifs extends NotificationListenerService {
     private static volatile Listener listener;
     private static volatile Notifs instance;
 
+    /**
+     * Set when notifications changed while nobody was showing them. Counting asks the system for
+     * every notification and looks up each app's name, so with Home in the background (or the
+     * screen off) it waits until the count is next wanted.
+     */
+    private static volatile boolean stale;
+
     /** -1 when Ink Home has no notification access. */
-    static int count() { return count; }
+    static int count() { freshen(); return count; }
 
     /** Clearable notifications, newest first. */
-    static List<Item> items() { return items; }
+    static List<Item> items() { freshen(); return items; }
 
-    static void setListener(Listener l) { listener = l; }
+    static void setListener(Listener l) {
+        listener = l;
+        if (l != null) freshen();
+    }
+
+    private static void freshen() {
+        Notifs n = instance;
+        if (stale && n != null) n.recount();
+    }
+
+    private void changed() {
+        if (listener == null) stale = true;
+        else recount();
+    }
 
     static void dismiss(String key) {
         Notifs n = instance;
@@ -92,10 +112,11 @@ public class Notifs extends NotificationListenerService {
         recount();
     }
     @Override public void onListenerDisconnected() { instance = null; count = -1; items = Collections.emptyList(); notifyListener(); }
-    @Override public void onNotificationPosted(StatusBarNotification sbn) { recount(); }
-    @Override public void onNotificationRemoved(StatusBarNotification sbn) { recount(); }
+    @Override public void onNotificationPosted(StatusBarNotification sbn) { changed(); }
+    @Override public void onNotificationRemoved(StatusBarNotification sbn) { changed(); }
 
     private void recount() {
+        stale = false;
         List<Item> out = new ArrayList<>();
         try {
             PackageManager pm = getPackageManager();

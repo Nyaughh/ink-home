@@ -241,8 +241,8 @@ public class MainActivity extends Activity {
         refreshController.resume();
         applySystemBar();
         // Apps installed while another app was open (e.g. from Aurora Store) send their
-        // broadcast while Ink Home isn't listening, so refresh the list every time we return.
-        loadApps();
+        // broadcast while Ink Home isn't listening, so check for changes every time we return.
+        if (packagesChanged()) loadApps();
         IntentFilter f = new IntentFilter();
         f.addAction(Intent.ACTION_TIME_TICK);
         f.addAction(Intent.ACTION_TIME_CHANGED);
@@ -260,7 +260,11 @@ public class MainActivity extends Activity {
         pk.addAction(Intent.ACTION_PACKAGE_CHANGED);
         pk.addDataScheme("package");
         registerReceiver(packageEvents, pk);
-        Notifs.setListener(n -> ui.post(() -> updateStatusBar(true)));
+        // A burst of notifications redraws the bar once, and only when the count changed.
+        Notifs.setListener(n -> {
+            ui.removeCallbacks(notificationsChanged);
+            ui.postDelayed(notificationsChanged, 300);
+        });
         if (libSearch == null) hideKeyboard();
 
         statusSignature = "";
@@ -352,6 +356,7 @@ public class MainActivity extends Activity {
         try { unregisterReceiver(systemEvents); } catch (Exception ignored) { }
         try { unregisterReceiver(packageEvents); } catch (Exception ignored) { }
         Notifs.setListener(null);
+        ui.removeCallbacks(notificationsChanged);
         IntentFilter bg = new IntentFilter(Intent.ACTION_TIME_TICK);
         bg.addAction(READING);
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(backgroundEvents, bg, Context.RECEIVER_NOT_EXPORTED);
@@ -490,26 +495,41 @@ public class MainActivity extends Activity {
         try { unregisterReceiver(backgroundEvents); } catch (Exception ignored) { }
     }
 
-    /** Re-reads progress for the known books (no storage walk) and updates the sleep picture. */
+    /** When the background refresh last re-read reading time. */
+    private long backgroundStatsAt;
+
+    /**
+     * Re-reads progress for the known books (no storage walk) and updates the sleep picture.
+     * Runs every minute while another app is in front, so it stays light: reading time, which
+     * only appears in the picture's caption, is re-read every few minutes rather than each time.
+     */
     private void refreshSleepInBackground() {
         if (loading || !booksLoaded || books.isEmpty() || !"book".equals(store.sleepMode()) || !hasFileAccess()) return;
-        PowerManager power = getSystemService(PowerManager.class);
-        if (power != null && !power.isInteractive()) return;
+        if (!interactive()) return;
         loading = true;
         final List<File> known = new ArrayList<>();
         for (Library.Book b : books) known.add(b.file);
+        long now = System.currentTimeMillis();
+        final boolean withStats = stats == null || now - backgroundStatsAt >= 5 * 60_000L;
+        if (withStats) backgroundStatsAt = now;
         io.execute(() -> {
             List<Library.Book> found = Library.load(this, store, known);
-            Stats st = Stats.refresh(this, store);
+            Stats st = withStats ? Stats.refresh(this, store) : null;
             ui.post(() -> {
                 loading = false;
                 if (isDestroyed()) return;
                 // Home redraws from these on return; lastLoad is left alone so it still refreshes.
                 books = found;
-                stats = st;
+                if (st != null) stats = st;
                 updateSleepPicture(false, true);
             });
         });
+    }
+
+    /** False while the screen is off (asleep), when nothing on it should change. */
+    boolean interactive() {
+        PowerManager power = getSystemService(PowerManager.class);
+        return power == null || power.isInteractive();
     }
 
     private final BroadcastReceiver packageEvents = new BroadcastReceiver() {
@@ -1948,8 +1968,28 @@ public class MainActivity extends Activity {
 
     // ================================================================== apps (scrolling)
 
+    private final Runnable notificationsChanged = () -> updateStatusBar(false);
+
+    /** Android's package change counter when the app list was last read; -1 before the first read. */
+    private int packageSequence = -1;
+
+    /** True when an app was installed, removed or changed since the list was last read. */
+    private boolean packagesChanged() {
+        try {
+            return getPackageManager().getChangedPackages(Math.max(0, packageSequence)) != null || packageSequence < 0;
+        } catch (RuntimeException e) {
+            return true;
+        }
+    }
+
     private void loadApps() {
         PackageManager pm = getPackageManager();
+        try {
+            android.content.pm.ChangedPackages changed = pm.getChangedPackages(0);
+            packageSequence = changed == null ? 0 : changed.getSequenceNumber();
+        } catch (RuntimeException e) {
+            packageSequence = -1;
+        }
         Intent q = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         List<App> out = new ArrayList<>();
         for (ResolveInfo ri : pm.queryIntentActivities(q, 0)) {
@@ -2202,11 +2242,14 @@ public class MainActivity extends Activity {
             if (reader != null && (long) reader[1] == b.lastRead) {
                 detail = getString(R.string.launcher_sleep_chapter, detail, store.readerPosition(b.path)[0] + 1);
             }
-            if (stats != null) detail = getString(R.string.launcher_sleep_today, detail, stats.today());
         }
+        // Today's minutes change every minute while reading; on their own they don't justify
+        // re-encoding a full-panel picture, so they're left out of the signature.
+        String shown = detail;
+        if (b != null && stats != null) detail = getString(R.string.launcher_sleep_today, detail, stats.today());
         boolean real = store.realCovers();
         String sig = size.key() + "|" + (b == null ? "none" : b.key() + b.title + b.author
-                + Covers.pending(this, b) + real + b.progress + detail);
+                + Covers.pending(this, b) + real + b.progress + shown);
         if (!force && sig.equals(sleepSignature) && SleepScreen.file(this).isFile()) {
             handOffSleep();
             return;
@@ -2215,6 +2258,13 @@ public class MainActivity extends Activity {
         final String caption = detail;
         io.execute(() -> {
             if (!"book".equals(store.sleepMode())) return;
+            // The device may have gone to sleep since this update started. Boox reads the
+            // picture file while it is showing it, so it is never rewritten with the screen off;
+            // the next update after waking writes it.
+            if (!interactive()) {
+                ui.post(() -> { if (sig.equals(sleepSignature)) sleepSignature = ""; });
+                return;
+            }
             boolean ok = SleepScreen.writeBook(this, size, b, real, caption);
             if (ok) store.setSleepFileMode("book");
             ui.post(() -> {
